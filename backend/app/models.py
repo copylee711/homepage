@@ -151,6 +151,16 @@ class GitHubIdentity(SQLModel, table=True):
     created_at: str
 
 
+class ZhihuIdentity(SQLModel, table=True):
+    """知乎登录绑定：只认知乎用户数字 ID（按字符串保存），不按昵称或邮箱合并账户。"""
+    __tablename__ = "zhihu_identity"
+    zhihu_id: str = Field(primary_key=True)
+    user_id: str = Field(unique=True, index=True, foreign_key="user.id", ondelete="CASCADE")
+    name: str
+    avatar: str = ""
+    created_at: str
+
+
 class UserSession(SQLModel, table=True):
     __tablename__ = "user_session"
     token_hash: str = Field(primary_key=True)

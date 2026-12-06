@@ -33,10 +33,12 @@ from . import (
     games,
     github_oauth,
     images,
+    parallax_sso,
     permissions,
     storage,
     teams,
     user_security,
+    zhihu_oauth,
 )
 from .accounts import current_user, profile
 from .auth import (
@@ -242,6 +244,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(messages_router)
     app.include_router(github_oauth.router)
     app.include_router(agent_sso.router)
+    app.include_router(zhihu_oauth.router)
+    app.include_router(parallax_sso.router)
     app.include_router(permissions.router)
 
     @app.get("/api/health")

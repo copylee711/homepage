@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     agent_url: str = ""
     agent_client_secret: str = ""
     agent_user_execution_enabled: bool = False
+    # 知乎登录（知乎黑客松分配的 App ID / App Key）；App Key 只在后端换取令牌时使用。
+    zhihu_app_id: str = ""
+    zhihu_app_key: str = ""
+    # Parallax（parallax.copylee.cn）的一方 SSO：与 Agent 相同的授权码 + PKCE 换取方式。
+    parallax_url: str = ""
+    parallax_client_secret: str = ""
     session_hours: int = 12
     # 审计日志目录；留空时写入 data_dir/logs
     log_dir: Path | None = None
@@ -52,7 +58,7 @@ class Settings(BaseSettings):
     oss_region: str = "cn-guangzhou"
     oss_endpoint: str = ""
 
-    @field_validator("site_url", "image_url", "drive_url", "dav_url", "agent_url")
+    @field_validator("site_url", "image_url", "drive_url", "dav_url", "agent_url", "parallax_url")
     @classmethod
     def valid_url(cls, value: str) -> str:
         if not value:
