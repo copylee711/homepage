@@ -14,6 +14,7 @@
             request>headers>X-Copylee-Esa-Origin delete
             request>headers>Captcha-Verify-Param delete
             request>headers>X-Agent-Client-Secret delete
+            request>headers>X-Parallax-Client-Secret delete
             request>uri query {
                 replace code REDACTED
                 replace state REDACTED
