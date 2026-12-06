@@ -27,6 +27,6 @@ Use concise, imperative commit subjects such as “Keep the Office bundle out of
 
 ## Agent Instructions
 
-用户已授权在变更通过验证且适合发布时，自主提交、推送并部署本仓库的改动，无需再次等待确认。上线后核对实际生效的页面和接口。
+用户已授权在变更通过验证且适合发布时，自主提交、推送并部署(通过ssh gz和ssh xa)本仓库的改动，无需再次等待确认。上线后核对实际生效的页面和接口。
 
 If `.codegraph/` exists, use CodeGraph before text search to locate code. For current library, framework, SDK, API, CLI, or cloud documentation, use Context7 to resolve the library and query its docs. Use local sources for refactoring, business logic, and code review.
