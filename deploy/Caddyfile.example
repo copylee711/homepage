@@ -17,6 +17,7 @@
             request>uri query {
                 replace code REDACTED
                 replace state REDACTED
+                replace authorization_code REDACTED
             }
         }
     }
