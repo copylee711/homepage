@@ -4,6 +4,9 @@
 HttpOnly 的浏览器 Cookie，回调时凭它找到发起记录并立即作废；没有这个 Cookie 的回调一律拒绝。
 知乎的 OAuth 令牌只用来读一次用户信息，不落库、不写日志。
 首次登录创建的账户没有可用的密码和邮箱（占位邮箱无法收信），之后可在账户设置里改用邮箱登录。
+
+从 Parallax 发起的知乎登录不签发主站会话，直接为 Parallax 签一次性授权码；绑定模式（link）下
+知乎身份先写进授权码，等 Parallax 凭 PKCE 校验串换码时才真正绑定（见 parallax_sso）。
 """
 
 import html
@@ -17,13 +20,13 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import delete
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from . import accounts, audit
 from .auth import digest
 from .content import timestamp
 from .github_oauth import safe_next
-from .models import User, UserChallenge, ZhihuIdentity
+from .models import User, UserChallenge, UserSession, ZhihuIdentity
 
 router = APIRouter(prefix="/api/account/zhihu", tags=["account"])
 COOKIE = "copylee_zhihu"
@@ -99,12 +102,48 @@ def fetch_identity(settings, code: str) -> dict:
         raise HTTPException(502, "暂时无法完成知乎验证，请重新登录") from None
 
 
+def placeholder(user: User | None) -> bool:
+    """知乎登录自动建的账户：占位邮箱、没有用户自己设的密码。"""
+    return bool(user and user.email.endswith("@" + EMAIL_DOMAIN))
+
+
+def bind(session, user: User, identity: dict) -> str | None:
+    """把知乎身份绑到 user。原先绑在自动建的占位账户上时改绑过来，停用旧账户并返回它的 ID。"""
+    binding = session.get(ZhihuIdentity, identity["id"])
+    if binding and binding.user_id == user.id:
+        binding.name, binding.avatar = identity["name"], identity["avatar"]
+        session.add(binding)
+        return None
+    if session.exec(select(ZhihuIdentity).where(ZhihuIdentity.user_id == user.id)).first():
+        raise HTTPException(409, "这个账户已经绑定了另一个知乎账号。")
+    if not binding:
+        session.add(ZhihuIdentity(zhihu_id=identity["id"], user_id=user.id, name=identity["name"],
+                                  avatar=identity["avatar"], created_at=timestamp()))
+        return None
+    old = session.get(User, binding.user_id)
+    if old is not None and not placeholder(old):
+        raise HTTPException(409, "这个知乎账号已经绑定了另一个 copylee.cn 账户，请先在那边解除绑定。")
+    binding.user_id, binding.name, binding.avatar = user.id, identity["name"], identity["avatar"]
+    session.add(binding)
+    if old is None:
+        return None
+    old.disabled = True
+    session.add(old)
+    session.exec(delete(UserSession).where(UserSession.user_id == old.id))
+    return old.id
+
+
 @router.get("/start")
 def start(request: Request, next: str = Query(default="", max_length=2048),
-          session: Session = Depends(database)):
+          link: str = Query(default="", max_length=128), session: Session = Depends(database)):
     settings = request.app.state.settings
     if not enabled(settings):
         return page("知乎登录尚未配置。", 503)
+    if link:  # Parallax 的绑定票据：只确认它有效，到回调时再作废
+        ticket = session.get(UserChallenge, digest(link))
+        if not ticket or ticket.kind != "parallax-link" or ticket.expires_at <= time.time():
+            return page("绑定请求已过期，请回到 Parallax 重新点「绑定知乎」。")
+        next = "/api/parallax/authorize?" + urlencode({"state": json.loads(ticket.challenge)["state"]})
     ip_key = "zhihu-start:" + digest(accounts.client_ip(request))
     try:
         accounts.throttle(session, ip_key, 30, "请求过多，请 15 分钟后再试")
@@ -114,7 +153,8 @@ def start(request: Request, next: str = Query(default="", max_length=2048),
     session.exec(delete(UserChallenge).where(UserChallenge.kind == "zhihu",
                                             UserChallenge.expires_at <= time.time()))
     session.add(UserChallenge(id=digest(browser), kind="zhihu", user_id="", session_hash="",
-                              challenge=json.dumps({"next": safe_next(next, settings)}),
+                              challenge=json.dumps({"next": next if link else safe_next(next, settings),
+                                                   "link": link}),
                               expires_at=time.time() + TTL))
     accounts.record_failure(session, ip_key)  # 发起次数都计入，成功的也算
     session.commit()
@@ -137,7 +177,8 @@ def complete(request: Request, authorization_code: str = Query(default="", max_l
     row = session.get(UserChallenge, digest(browser)) if browser else None
     if not row or row.kind != "zhihu" or row.expires_at <= time.time():
         return page("登录请求已过期，或不是从本浏览器发起的。请回到原页面重新点「知乎登录」。")
-    destination = json.loads(row.challenge).get("next") or "/account"
+    data = json.loads(row.challenge)
+    destination = data.get("next") or "/account"
     session.delete(row)  # 一次性：无论成败都作废
     session.commit()
     grant = authorization_code or code
@@ -148,12 +189,23 @@ def complete(request: Request, authorization_code: str = Query(default="", max_l
     except HTTPException as exc:
         return fail(settings, destination, str(exc.detail), exc.status_code)
 
+    from . import parallax_sso
+    if data.get("link"):
+        ticket = session.get(UserChallenge, digest(data["link"]))
+        if not ticket or ticket.kind != "parallax-link" or ticket.expires_at <= time.time():
+            return fail(settings, destination, "绑定请求已过期，请重新点「绑定知乎」。")
+        target, pkce = ticket.user_id, json.loads(ticket.challenge)
+        session.delete(ticket)
+        return parallax_sso.hand_back(settings, session, target, pkce["state"], pkce["pkce"],
+                                      zhihu=identity, cookie=(COOKIE, PATH))
+    to_parallax = settings.parallax_url and destination.startswith("/api/parallax/authorize?")
+
     binding = session.get(ZhihuIdentity, identity["id"])
     if binding:
         user = session.get(User, binding.user_id)
         if user is None or user.disabled:
             return fail(settings, destination, "这个账户已被停用。", 403)
-        if user.totp_secret:
+        if user.totp_secret and not to_parallax:
             return fail(settings, destination, "这个账户开启了两步验证，请改用邮箱密码登录。", 403)
         binding.name, binding.avatar = identity["name"], identity["avatar"]
         session.add(binding)
@@ -168,6 +220,13 @@ def complete(request: Request, authorization_code: str = Query(default="", max_l
         session.add(ZhihuIdentity(zhihu_id=identity["id"], user_id=user_id, name=identity["name"],
                                   avatar=identity["avatar"], created_at=timestamp()))
         audit.record("account.zhihu_register", request, user=user_id, ok=True)
+    if to_parallax:
+        # 只为 Parallax 签授权码，不签发主站会话：开了两步验证的账户也只是进 Parallax
+        query = parse_qs(urlsplit(destination).query)
+        session.commit()
+        audit.record("account.zhihu_login", request, user=user.id, ok=True)
+        return parallax_sso.hand_back(settings, session, user.id, query.get("state", [""])[0],
+                                      query.get("code_challenge", [""])[0], cookie=(COOKIE, PATH))
     response = RedirectResponse(destination, status_code=302, headers={
         "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
     accounts.issue(request, response, session, user)

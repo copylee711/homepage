@@ -57,10 +57,9 @@ def zhihu_login(client, code="zhihu-grant"):
     assert zhihu.netloc == "openapi.zhihu.com"
     q = parse_qs(zhihu.query)
     assert q["app_id"] == ["1408"] and q["redirect_uri"][0].endswith("/api/account/zhihu/callback")
-    back = follow(client, client.get("/api/account/zhihu/callback", params={"authorization_code": code},
-                                     follow_redirects=False))
-    assert back.path == "/api/parallax/authorize"
-    final = follow(client, client.get(back.path + "?" + back.query, follow_redirects=False))
+    r = client.get("/api/account/zhihu/callback", params={"authorization_code": code}, follow_redirects=False)
+    assert "copylee_user" not in r.cookies  # 只为 Parallax 签码，不签发主站会话
+    final = follow(client, r)
     assert final.netloc == "parallax.copylee.test" and final.path == "/auth/callback"
     return parse_qs(final.query)
 
@@ -134,3 +133,66 @@ def test_password_login_checks_secret_and_password(px):
     assert "copylee_user" not in r.cookies
     bad = client.post("/api/parallax/password", headers=PRIVATE, json={**body, "password": "wrong-password"})
     assert bad.status_code == 401 and bad.json()["detail"] == "邮箱或密码错误"
+
+
+def exchange(client, code, verifier=VERIFIER):
+    return client.post("/api/parallax/exchange", headers=PRIVATE, json={"code": code, "verifier": verifier})
+
+
+def link(client, user_id, code="link-grant"):
+    """Parallax 后端取绑定票据 → 浏览器走知乎 → 回调直接跳回 Parallax，返回查询参数。"""
+    r = client.post("/api/parallax/link", headers=PRIVATE,
+                    json={"user_id": user_id, "state": STATE, "code_challenge": CHALLENGE})
+    assert r.status_code == 200, r.text
+    start = urlsplit(r.json()["url"])
+    follow(client, client.get(start.path + "?" + start.query, follow_redirects=False))
+    final = follow(client, client.get("/api/account/zhihu/callback", params={"authorization_code": code},
+                                      follow_redirects=False))
+    assert final.netloc == "parallax.copylee.test" and final.path == "/auth/callback"
+    return parse_qs(final.query)
+
+
+def password_user(client):
+    r = client.post("/api/parallax/password", headers=PRIVATE,
+                    json={"email": ADMIN_EMAIL, "password": PASSWORD, "ip": "1.2.3.4"})
+    return r.json()["user"]["id"]
+
+
+def test_link_merges_the_auto_created_account(px):
+    client, app = px[0], px[1]
+    auto = exchange(client, zhihu_login(client)["code"][0]).json()["user"]["id"]
+    client.cookies.clear()
+    me = password_user(client)
+    assert client.post("/api/parallax/link", json={"user_id": me, "state": STATE,
+                                                   "code_challenge": CHALLENGE}).status_code == 401
+    q = link(client, me)
+    # 只拿到授权码、没有校验串时绑不上
+    assert exchange(client, q["code"][0], "x" * 43).status_code == 400
+    with Session(app.state.engine) as session:
+        assert session.get(ZhihuIdentity, "969570047710216200").user_id == auto
+    q = link(client, me, "again")
+    r = exchange(client, q["code"][0])
+    assert r.status_code == 200, r.text
+    assert r.json()["user"]["id"] == me and r.json()["user"]["zhihu"] is True and r.json()["merged_from"] == auto
+    with Session(app.state.engine) as session:
+        assert session.get(ZhihuIdentity, "969570047710216200").user_id == me
+        assert session.get(User, auto).disabled
+    # 之后知乎登录进的是原账户
+    client.cookies.clear()
+    assert exchange(client, zhihu_login(client, "later")["code"][0]).json()["user"]["id"] == me
+    # 已绑定的账户不再发票据
+    assert client.post("/api/parallax/link", headers=PRIVATE, json={"user_id": me, "state": STATE,
+                                                                    "code_challenge": CHALLENGE}).status_code == 409
+
+
+def test_link_refuses_identity_owned_by_a_real_account(px):
+    client, app = px[0], px[1]
+    me = password_user(client)
+    with Session(app.state.engine) as session:
+        session.add(User(id="other", email="other@example.com", name="别人", password_hash="x", created_at="t"))
+        session.add(ZhihuIdentity(zhihu_id="969570047710216200", user_id="other", name="n", created_at="t"))
+        session.commit()
+    r = exchange(client, link(client, me)["code"][0])
+    assert r.status_code == 409 and "另一个 copylee.cn 账户" in r.json()["detail"]
+    with Session(app.state.engine) as session:
+        assert session.get(ZhihuIdentity, "969570047710216200").user_id == "other"

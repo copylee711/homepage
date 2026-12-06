@@ -5,11 +5,15 @@
    → Parallax 回调用授权码 + PKCE 校验串到 /exchange 换回用户信息。中间只有跳转，没有主站页面。
 2. 邮箱密码：Parallax 自己的登录表单，Parallax 后端凭应用密钥调 /password 核验，主站不签发会话。
 Parallax 只拿到账户 ID、昵称和头像，自己维护会话与额度；不共享主站 Cookie。
+3. 绑定知乎（已用邮箱登录的人）：Parallax 后端凭应用密钥调 /link 取一次性绑定票据 → 知乎授权 → 主站回调
+   把知乎身份写进授权码 → Parallax 换码时才真正绑定；原先知乎登录自动建的占位账户并进来并停用。
+从 Parallax 发起的知乎登录不签发主站会话，授权码不挂主站会话（session_hash 为空）。
 """
 
 import base64
 import hashlib
 import json
+import re
 import secrets
 import time
 from urllib.parse import urlencode
@@ -27,6 +31,7 @@ from .models import LoginAttempt, User, UserChallenge, UserSession, ZhihuIdentit
 
 router = APIRouter(prefix="/api/parallax", tags=["parallax-sso"])
 STATE = r"^[A-Za-z0-9_-]+$"
+CHALLENGE = r"^[A-Za-z0-9_-]{43}$"
 
 
 def database(request: Request):
@@ -63,6 +68,59 @@ def back(settings, **params) -> RedirectResponse:
                             headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
+def issue_code(session, user_id: str, pkce: str, parent: str = "", **extra) -> str:
+    code = secrets.token_urlsafe(32)
+    session.exec(delete(UserChallenge).where(UserChallenge.kind == "parallax-sso",
+                                            UserChallenge.expires_at <= time.time()))
+    session.add(UserChallenge(id=digest(code), kind="parallax-sso", user_id=user_id, session_hash=parent,
+                              expires_at=time.time() + 60, challenge=json.dumps({"pkce": pkce, **extra})))
+    return code
+
+
+def hand_back(settings, session, user_id: str, state: str, pkce: str, cookie: tuple[str, str] | None = None,
+              **extra) -> RedirectResponse:
+    """知乎回调后直接给 Parallax 签授权码跳回去（不签发主站会话）。"""
+    if not (20 <= len(state) <= 128 and re.match(STATE, state)) or not re.match(CHALLENGE, pkce):
+        session.commit()
+        return zhihu_oauth.page("登录请求不完整，请回到 Parallax 重新登录。")
+    code = issue_code(session, user_id, pkce, **extra)
+    session.commit()
+    response = back(settings, code=code, state=state)
+    if cookie:
+        response.delete_cookie(cookie[0], path=cookie[1])
+    return response
+
+
+class Link(BaseModel):
+    user_id: str = Field(min_length=1, max_length=64)
+    state: str = Field(min_length=20, max_length=128, pattern=STATE)
+    code_challenge: str = Field(pattern=CHALLENGE)
+
+
+@router.post("/link")
+def link(body: Link, request: Request, session: Session = Depends(database)):
+    """为已登录 Parallax 的账户发一张绑定知乎的一次性票据（10 分钟）。"""
+    settings = client(request)
+    if not zhihu_oauth.enabled(settings):
+        raise HTTPException(503, "知乎登录暂时不可用")
+    user = session.get(User, body.user_id)
+    if not user or user.disabled:
+        raise HTTPException(401, "登录已失效，请重新登录")
+    if session.exec(select(ZhihuIdentity).where(ZhihuIdentity.user_id == user.id)).first():
+        raise HTTPException(409, "这个账户已经绑定了知乎。")
+    key = "parallax-link:" + digest(user.id)
+    throttle(session, key, 10, "绑定请求过多，请 15 分钟后再试")
+    ticket = secrets.token_urlsafe(32)
+    session.exec(delete(UserChallenge).where(UserChallenge.kind == "parallax-link",
+                                            UserChallenge.expires_at <= time.time()))
+    session.add(UserChallenge(id=digest(ticket), kind="parallax-link", user_id=user.id, session_hash="",
+                              expires_at=time.time() + zhihu_oauth.TTL,
+                              challenge=json.dumps({"state": body.state, "pkce": body.code_challenge})))
+    record_failure(session, key)
+    session.commit()
+    return {"url": settings.site_url + zhihu_oauth.PATH + "/start?" + urlencode({"link": ticket})}
+
+
 @router.get("/authorize")
 def authorize(request: Request,
               state: str = Query(min_length=20, max_length=128, pattern=STATE),
@@ -85,12 +143,7 @@ def authorize(request: Request,
         return back(settings, state=state, error="login_required")
     key = "parallax-sso:" + digest(user.id)
     throttle(session, key, 30, "登录请求过多，请稍后重试")
-    code = secrets.token_urlsafe(32)
-    session.exec(delete(UserChallenge).where(UserChallenge.kind == "parallax-sso",
-                                            UserChallenge.expires_at <= time.time()))
-    session.add(UserChallenge(id=digest(code), kind="parallax-sso", user_id=user.id,
-                              session_hash=parent.token_hash, expires_at=time.time() + 60,
-                              challenge=json.dumps({"pkce": code_challenge})))
+    code = issue_code(session, user.id, code_challenge, parent.token_hash)
     record_failure(session, key)
     audit.record("parallax.authorize", request, user=user.id, ok=True)
     return back(settings, code=code, state=state)
@@ -111,15 +164,28 @@ def exchange(body: Exchange, request: Request, session: Session = Depends(databa
     challenge = base64.urlsafe_b64encode(hashlib.sha256(body.verifier.encode()).digest())
     if not secrets.compare_digest(json.loads(row.challenge)["pkce"], challenge.rstrip(b"=").decode()):
         raise HTTPException(400, "授权码校验失败")
-    parent = session.get(UserSession, row.session_hash)
+    data = json.loads(row.challenge)
     user = session.get(User, row.user_id)
     session.delete(row)
-    session.commit()
-    if not parent or parent.user_id != row.user_id or parent.expires_at <= time.time() \
-            or not user or user.disabled:
+    if row.session_hash:  # 主站会话签出的码：那个会话还得有效
+        parent = session.get(UserSession, row.session_hash)
+        if not parent or parent.user_id != row.user_id or parent.expires_at <= time.time():
+            session.commit()
+            raise HTTPException(401, "登录已失效，请重新登录")
+    if not user or user.disabled:
+        session.commit()
         raise HTTPException(401, "登录已失效，请重新登录")
+    merged = None
+    if data.get("zhihu"):  # 绑定知乎：凭 PKCE 校验串换码这一步才真正改绑定
+        try:
+            merged = zhihu_oauth.bind(session, user, data["zhihu"])
+        except HTTPException:
+            session.commit()  # 授权码照样作废
+            raise
+        audit.record("account.zhihu_link", request, user=user.id, ok=True)
+    session.commit()
     audit.record("parallax.session", request, user=user.id, ok=True)
-    return {"user": identity(session, settings, user)}
+    return {"user": identity(session, settings, user), "merged_from": merged}
 
 
 class Password(BaseModel):
