@@ -29,4 +29,6 @@ Use concise, imperative commit subjects such as “Keep the Office bundle out of
 
 用户已授权在变更通过验证且适合发布时，自主提交、推送并部署本仓库的改动，无需再次等待确认。上线后核对实际生效的页面和接口。
 
+上线新服务、调整子域名/健康检查接口、或下线/关闭现有服务（如主站、云盘、图床、WebDAV/SFTP、Iris 等）时，须同步更新运维仓库（`d:\Projects\ops`，GitHub `copylee711/ops`）中的 `backend/config/monitors.yaml` 并部署生效，确保 `ops.copylee.cn`、`status.copylee.cn` 与邮件告警配置始终与线上实际一致。
+
 If `.codegraph/` exists, use CodeGraph before text search to locate code. For current library, framework, SDK, API, CLI, or cloud documentation, use Context7 to resolve the library and query its docs. Use local sources for refactoring, business logic, and code review.
