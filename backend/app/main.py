@@ -33,11 +33,13 @@ from . import (
     games,
     github_oauth,
     images,
+    parallax_sso,
     permissions,
     storage,
     syncboard,
     teams,
     user_security,
+    zhihu_oauth,
 )
 from .accounts import current_user, profile
 from .auth import (
@@ -245,6 +247,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(agent_sso.router)
     app.include_router(syncboard.client_router)
     app.include_router(syncboard.user_router)
+    app.include_router(zhihu_oauth.router)
+    app.include_router(parallax_sso.router)
     app.include_router(permissions.router)
 
     @app.get("/api/health")
@@ -1138,7 +1142,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def permissions_access(request: Request, session: Session = Depends(database)):
         section = request.query_params.get("section")
         target = "/permissions" + ("?" + urlencode({"section": section})
-                                   if section in {"iris", "defaults"} else "")
+                                   if section in {"iris", "models", "defaults"} else "")
         try:
             user, _ = current_user(request, session)
         except HTTPException as exc:
