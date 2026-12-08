@@ -105,3 +105,18 @@ uv run python -m app.cli reset-security --confirm
 - **Passkey 登录**：使用可发现凭据，不需要先填邮箱。Passkey 本身包含设备验证，所以不再要求 TOTP。
 - **站点地址要求**：与管理员一样，请求的 Origin 必须等于 `COPYLEE_SITE_URL`，并且需要 HTTPS（本地可以用 localhost）。
 - **用户丢失设备**：管理员在「用户与邮件」中点击「重置安全」，即可清除该用户的两步验证和全部 Passkey，并退出该用户的所有登录。
+
+## SyncBoard 设备登录（在线中继）
+
+SyncBoard 的电脑端和手机端要登录本站账户才能使用 `relay.copylee.cn` 在线中继。流程是设备码登录：
+
+1. App 请求中继，中继带着 `COPYLEE_SYNCBOARD_CLIENT_SECRET`（`X-Syncboard-Client-Secret` 头）调用 `POST /api/syncboard/link/start`，得到一次性的 8 位登录码和 10 分钟内有效的设备码。
+2. App 打开 `/account?device=<登录码>`。用户在账户页登录后看到是哪台设备，核对登录码，点「允许」或「拒绝」（`POST /api/account/syncboard/link`，需要会话 CSRF）。
+3. 中继轮询 `POST /api/syncboard/link/poll`，确认后领取一次长期令牌；设备码随即作废。
+
+- 令牌与浏览器会话无关，数据库只存哈希（表 `syncboard_token`）。中继用 `POST /api/syncboard/introspect` 校验并缓存 5 分钟，账户服务不可用时最多沿用 6 小时内的结果。
+- 账户设置里的「SyncBoard 设备」列出已登录的设备，可逐个退出。修改或重置密码会让全部设备重新登录；停用账户后校验立即失败，删除账户级联删除令牌。
+- 每个账户最多保留 20 个设备令牌，超出时删除最久未用的。
+- 中继只转发两端已经端到端加密的会话字节，不能读取内容。中继的部署和限额见 SyncBoard 仓库的 `relay/README.md`。
+
+验证：`cd backend && uv run pytest tests/test_syncboard.py -q`。

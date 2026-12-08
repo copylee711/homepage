@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     agent_url: str = ""
     agent_client_secret: str = ""
     agent_user_execution_enabled: bool = False
+    # SyncBoard relay (relay.copylee.cn): the relay holds this secret to start device logins
+    # and check app tokens. Empty disables SyncBoard login.
+    syncboard_client_secret: str = ""
     session_hours: int = 12
     # 审计日志目录；留空时写入 data_dir/logs
     log_dir: Path | None = None

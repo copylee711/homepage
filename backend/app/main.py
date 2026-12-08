@@ -35,6 +35,7 @@ from . import (
     images,
     permissions,
     storage,
+    syncboard,
     teams,
     user_security,
 )
@@ -242,6 +243,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(messages_router)
     app.include_router(github_oauth.router)
     app.include_router(agent_sso.router)
+    app.include_router(syncboard.client_router)
+    app.include_router(syncboard.user_router)
     app.include_router(permissions.router)
 
     @app.get("/api/health")

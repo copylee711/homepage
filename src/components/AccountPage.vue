@@ -12,6 +12,8 @@ import StorageSummary from './StorageSummary.vue'
 import StorageTerms from './StorageTerms.vue'
 import DriveDialog from './drive/DriveDialog.vue'
 import AccountSecurity from './AccountSecurity.vue'
+import SyncboardLink from './SyncboardLink.vue'
+import SyncboardDevices from './SyncboardDevices.vue'
 import { UNKNOWN_PASSKEY, forgetPasskey, passkeyAvailable, usePasskey } from '../passkeys'
 import { games, loadMine } from '../games/api'
 import type { GameBest, GameId } from '../games/api'
@@ -23,6 +25,8 @@ const mode = ref<Mode>('login')
 const tab = ref<'favorites' | 'history' | 'storage' | 'feedback' | 'settings'>('favorites')
 // 云盘与图床由管理员单独开通；没有权限的用户看不到“存储”标签。
 // 页脚的“云盘与图床协议”链接打开 /account?view=terms；未同意时转到存储标签里的同意表单。
+// SyncBoard opens /account?device=<登录码> so the user confirms its relay login here.
+const deviceCode = ref(new URLSearchParams(location.search).get('device') ?? '')
 const termsView = ref(new URLSearchParams(location.search).get('view') === 'terms')
 function closeTerms() {
   termsView.value = false
@@ -297,7 +301,8 @@ onBeforeUnmount(() => { clearInterval(timer); clearTimeout(warmup); captchaLifet
       <p v-else-if="!accountChecked" class="loading">正在读取账户…</p>
 
       <!-- 未登录：登录 / 注册 / 找回密码 -->
-      <div v-else-if="!account" class="auth-layout">
+      <p v-else-if="!account && deviceCode" class="feedback ok" role="status">登录后即可确认 SyncBoard 的登录请求。</p>
+      <div v-if="accountChecked && !githubPending && !account" class="auth-layout">
       <div v-reveal class="auth-card">
         <div class="switch" role="tablist">
           <button v-for="[value, label] in [['login', '登录'], ['register', '注册'], ['reset', '找回密码']]" :key="value" role="tab" :aria-selected="mode === value" :class="{ active: mode === value }" type="button" :disabled="busy" @click="switchMode(value as Mode)">{{ label }}</button>
@@ -328,7 +333,8 @@ onBeforeUnmount(() => { clearInterval(timer); clearTimeout(warmup); captchaLifet
       </div>
 
       <!-- 已登录 -->
-      <div v-else class="dashboard">
+      <SyncboardLink v-if="account && deviceCode" :code="deviceCode" @done="deviceCode = ''" />
+      <div v-if="account && !githubPending" class="dashboard">
         <aside v-reveal class="profile">
           <label class="avatar" :title="'更换头像（不超过 2 MiB）'">
             <img v-if="account.avatar" :src="account.avatar" alt="头像">
@@ -382,6 +388,7 @@ onBeforeUnmount(() => { clearInterval(timer); clearTimeout(warmup); captchaLifet
                 <button class="primary" type="submit">修改密码</button></fieldset>
             </form>
             <AccountSecurity />
+            <SyncboardDevices />
             <form class="danger-zone" @submit.prevent="deleteAccount"><h3>删除账户</h3><p>账户、头像、收藏与浏览记录将被永久删除。</p>
               <fieldset :disabled="busy"><label>输入密码确认<input v-model="deletePassword" type="password" autocomplete="current-password" required></label>
                 <button class="danger" type="submit">永久删除账户</button></fieldset>

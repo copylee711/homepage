@@ -176,6 +176,30 @@ class AgentSession(SQLModel, table=True):
     expires_at: float
 
 
+class SyncboardLink(SQLModel, table=True):
+    """A pending SyncBoard device login (device-code flow); the user confirms it in the browser."""
+    __tablename__ = "syncboard_link"
+    device_hash: str = Field(primary_key=True)
+    user_code: str = Field(unique=True, index=True)
+    name: str
+    platform: str
+    user_id: str = ""
+    denied: bool = False
+    expires_at: float
+
+
+class SyncboardToken(SQLModel, table=True):
+    """A long-lived, revocable login of one SyncBoard app (PC or phone) for the relay."""
+    __tablename__ = "syncboard_token"
+    id: str = Field(primary_key=True)
+    token_hash: str = Field(unique=True, index=True)
+    user_id: str = Field(index=True, foreign_key="user.id", ondelete="CASCADE")
+    name: str
+    platform: str
+    created_at: float
+    last_used: float
+
+
 class UserPasskey(SQLModel, table=True):
     __tablename__ = "user_passkey"
     id: str = Field(primary_key=True)

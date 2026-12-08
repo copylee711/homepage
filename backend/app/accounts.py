@@ -37,6 +37,7 @@ from .models import (
     LoginAttempt,
     Note,
     ScutReading,
+    SyncboardToken,
     User,
     UserChallenge,
     UserPasskey,
@@ -377,6 +378,7 @@ def reset_password(request, response, session, body) -> dict:
     second_factor(request, session, user, body.otp, (key,))
     user.password_hash = hash_password(body.password)
     session.exec(delete(UserSession).where(UserSession.user_id == user.id))
+    session.exec(delete(SyncboardToken).where(SyncboardToken.user_id == user.id))
     session.exec(delete(LoginAttempt).where(LoginAttempt.key == f"user:{digest(email)}"))
     session.add(user)
     return issue(request, response, session, user)
@@ -389,6 +391,8 @@ def change_password(session, user: User, current: UserSession, body):
     # 其他设备上的登录随之失效，当前设备保持登录。
     session.exec(delete(UserSession).where(UserSession.user_id == user.id,
                                            UserSession.token_hash != current.token_hash))
+    # SyncBoard apps sign in again too.
+    session.exec(delete(SyncboardToken).where(SyncboardToken.user_id == user.id))
     session.add(user)
     session.commit()
 
