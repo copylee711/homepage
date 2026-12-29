@@ -7,9 +7,8 @@ import { connect } from '../../docs-live'
 import type { DocItem, DocLinkInfo } from '../../docs'
 import '../../styles/drive.css'
 import DriveTopBar from '../drive/DriveTopBar.vue'
-import AppIcon from '../AppIcon.vue'
+import ThemePicker from '../ThemePicker.vue'
 import LogoMark from '../LogoMark.vue'
-import { useTheme } from '../../composables/useTheme'
 import MarkdownEditor from '../editor/MarkdownEditor.vue'
 import { fileRefs } from '../editor/fileRef'
 import type { RefFile } from '../editor/fileRef'
@@ -98,7 +97,6 @@ const editor = ref<InstanceType<typeof MarkdownEditor>>()
 const title = ref('')
 const listUrl = `${mainSite}/docs`
 const profileUrl = mainSite ? `${mainSite}/account` : '/account'
-const { theme, toggle: toggleTheme } = useTheme()
 
 const canEdit = computed(() => doc.value?.role === 'owner' || doc.value?.role === 'edit')
 // 阅读模式只影响当前页面：编辑器变为只读、收起工具栏，不改变权限，也不影响其他协作者。
@@ -343,7 +341,7 @@ onBeforeUnmount(() => { clearTimeout(titleTimer); clearTimeout(snapshotTimer); r
           </button>
         </div>
         <div class="corner">
-          <button class="icon-btn" type="button" :aria-label="theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'" @click="toggleTheme"><AppIcon :name="theme === 'dark' ? 'moon' : 'sun'" /></button>
+          <ThemePicker class="doc-theme" />
           <a class="avatar" :href="account ? profileUrl : loginUrl" :title="account ? account.name : '登录'" :aria-label="account ? `账户：${account.name}` : '登录'">
             <img v-if="account?.avatar" :src="account.avatar" alt="">
             <span v-else-if="account">{{ account.name.slice(0, 1).toUpperCase() }}</span>
@@ -397,10 +395,7 @@ onBeforeUnmount(() => { clearTimeout(titleTimer); clearTimeout(snapshotTimer); r
 .brand { display:grid; place-items:center; width:32px; height:32px; color:var(--text); }
 .brand .logo { width:26px; height:auto; }
 .corner { display:flex; align-items:center; gap:6px; margin-left:4px; padding-left:12px; border-left:1px solid var(--line); }
-.icon-btn, .avatar { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; overflow:hidden; color:var(--muted); }
-.icon-btn { border:0; background:none; cursor:pointer; transition:background .2s,color .2s; }
-.icon-btn:hover { background:color-mix(in srgb,var(--text) 6%,transparent); color:var(--text); }
-.icon-btn :deep(svg) { width:18px; height:18px; }
+.avatar { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; overflow:hidden; color:var(--muted); }
 .avatar { background:var(--accent-soft); color:var(--accent); font-size:13px; font-weight:600; }
 .avatar img { width:100%; height:100%; object-fit:cover; }
 .avatar svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; }
@@ -503,7 +498,7 @@ onBeforeUnmount(() => { clearTimeout(titleTimer); clearTimeout(snapshotTimer); r
 .no-copy :deep(.md-content) { user-select:none; -webkit-user-select:none; }
 @media (max-width:760px) {
   .doc-bar { gap:8px; padding-inline:12px; }
-  .meta .d-muted, .brand, .icon-btn { display:none; }
+  .meta .d-muted, .brand, .doc-theme { display:none; }
   .status { font-size:0; gap:0; }
   .corner { margin-left:0; padding-left:8px; }
   .share-btn { margin-left:4px; padding:0 12px; }

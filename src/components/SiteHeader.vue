@@ -3,11 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { account, features, loadAccount } from '../account'
 import { site } from '../content'
 import { unread, watchUnread } from '../friends'
-import { useTheme } from '../composables/useTheme'
-import AppIcon from './AppIcon.vue'
+import ThemePicker from './ThemePicker.vue'
 import LogoMark from './LogoMark.vue'
 
-const { theme, toggle } = useTheme()
 const props = defineProps<{ readingSite?: { name: string; cloud: string } }>()
 const headerSite = computed(() => props.readingSite ?? site.value)
 
@@ -98,6 +96,7 @@ function onFocus(event: FocusEvent) {
 
 const onScroll = () => {
   scrolled.value = window.scrollY > 8
+  if (!onHome) return
   let current = 'top'
   for (const id of sections) {
     const el = document.getElementById(id)
@@ -154,14 +153,7 @@ onBeforeUnmount(() => {
           <span v-else-if="account" class="initial">{{ account.name.slice(0, 1).toUpperCase() }}</span>
           <svg v-else viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5a7 7 0 0 1 14 0" /></svg>
         </a>
-        <button
-          class="theme"
-          type="button"
-          :aria-label="theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'"
-          @click="toggle"
-        >
-          <AppIcon :name="theme === 'dark' ? 'moon' : 'sun'" />
-        </button>
+        <ThemePicker class="theme-slot" @open="closeMenus" />
       </nav>
     </div>
   </header>
@@ -176,7 +168,7 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid transparent;
   transition:
     background-color 0.4s ease,
-    border-color 0.4s ease;
+    border-color 0.22s ease;
 }
 
 .header.scrolled {
@@ -406,34 +398,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 
-.theme {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  align-self: center;
-  width: 36px;
-  height: 36px;
-  margin-right: -8px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.theme:hover {
-  background: var(--line);
-  color: var(--text);
-}
-
-.theme svg {
-  width: 20px;
-  height: 20px;
-}
+.theme-slot { margin-right: -8px; }
 
 @media (max-width: 760px) {
   .nav { margin-left: 12px; gap: 10px; }

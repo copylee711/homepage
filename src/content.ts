@@ -6,6 +6,9 @@ export const repos = ref<Repo[]>([])
 export const posts = ref<PostSummary[]>([])
 export const notes = ref<NoteSummary[]>([])
 export const contentStatus = reactive({ loading: true, error: '', stale: false })
+// 仅复用短期的公开站点配置，账户、权限和各页数据仍由各自接口获取。
+const cacheKey = 'copylee.site.v1'
+const home = location.pathname === '/' && !location.hostname.startsWith('cloud.')
 let versions = { site: 0, repos: 0, posts: 0, notes: 0 }
 let timer: ReturnType<typeof setTimeout> | undefined
 let failures = 0
@@ -28,14 +31,21 @@ async function refresh(force = false) {
   if (active) return active
   active = (async () => {
     try {
-      const next = await fetchJson<typeof versions>('/api/version')
+      // 首次加载和强制刷新本就要取最新内容，不必先等版本接口。
+      const next = force ? { ...versions } : await fetchJson<typeof versions>('/api/version')
       const [siteData, repoData, postData, noteData] = await Promise.all([
         force || next.site !== versions.site ? fetchJson<{ site: SiteContent; revision: number }>('/api/site') : null,
-        force || next.repos !== versions.repos ? fetchJson<{ items: Repo[]; revision: number }>('/api/repos') : null,
-        force || next.posts !== versions.posts ? fetchJson<{ items: PostSummary[]; revision: number }>('/api/posts') : null,
-        force || next.notes !== versions.notes ? fetchJson<{ items: NoteSummary[]; revision: number }>('/api/notes') : null,
+        home && (force || next.repos !== versions.repos) ? fetchJson<{ items: Repo[]; revision: number }>('/api/repos') : null,
+        home && (force || next.posts !== versions.posts) ? fetchJson<{ items: PostSummary[]; revision: number }>('/api/posts') : null,
+        home && (force || next.notes !== versions.notes) ? fetchJson<{ items: NoteSummary[]; revision: number }>('/api/notes') : null,
       ])
-      if (siteData) { site.value = siteData.site; next.site = siteData.revision }
+      if (siteData) {
+        site.value = siteData.site
+        next.site = siteData.revision
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({ site: siteData.site, time: Date.now() }))
+        } catch {}
+      }
       if (repoData) { repos.value = repoData.items; next.repos = repoData.revision }
       if (postData) { posts.value = postData.items; next.posts = postData.revision }
       if (noteData) { notes.value = noteData.items; next.notes = noteData.revision }
@@ -65,6 +75,14 @@ function schedule() {
 }
 
 export function startContent() {
+  if (!home) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) ?? 'null')
+      if (cached?.site?.name && Array.isArray(cached.site.socials) && Date.now() - cached.time < 300_000) {
+        site.value = cached.site
+      }
+    } catch {}
+  }
   reloadContent()
   const visible = async () => {
     clearTimeout(timer)

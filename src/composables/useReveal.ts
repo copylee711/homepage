@@ -12,7 +12,7 @@ function getObserver() {
         observer!.unobserve(entry.target)
       }
     },
-    { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+    { threshold: 0, rootMargin: '0px 0px 36px 0px' },
   )
   return observer
 }
@@ -20,12 +20,12 @@ function getObserver() {
 /** 滚动进入视口时渐入。可传延迟毫秒数做错峰：v-reveal="120" */
 export const vReveal: Directive<HTMLElement, number | undefined> = {
   mounted(el, { value }) {
-    if (!('IntersectionObserver' in window)) {
+    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       el.classList.add('has-revealed')
       return
     }
     el.classList.add('reveal')
-    if (value) el.style.setProperty('--reveal-delay', `${value}ms`)
+    if (value) el.style.setProperty('--reveal-delay', `${Math.min(value, 160)}ms`)
 
     // 渐入结束后清掉类和延迟，避免影响元素自身的悬停过渡
     const done = (e: TransitionEvent) => {

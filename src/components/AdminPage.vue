@@ -5,11 +5,10 @@ import { fetchJson } from '../content'
 import AdminInbox from './AdminInbox.vue'
 import type { HostedImage } from '../account'
 import type { SiteContent } from '../types'
-import { useTheme } from '../composables/useTheme'
 import { UNKNOWN_PASSKEY, forgetPasskey, passkeyAvailable, usePasskey } from '../passkeys'
 import { noteSlug, postSlug } from '../slug'
 import AnimatedSelect from './AnimatedSelect.vue'
-import AppIcon from './AppIcon.vue'
+import ThemePicker from './ThemePicker.vue'
 import LogoMark from './LogoMark.vue'
 // 编辑器较大，打开文章或笔记编辑时再加载。
 const MarkdownEditor = defineAsyncComponent(() => import('./editor/MarkdownEditor.vue'))
@@ -18,7 +17,6 @@ type Draft = { title: string; slug: string; summary: string; markdown: string; c
 type Article = { id: string; revision: number; draft: Draft; published: object | null; slug_locked: boolean }
 type ArticleItem = { id: string; title: string; slug: string; published: boolean; updated_at: string }
 type SyncState = { last_success: string | null; last_error: string; items: unknown[] }
-const { theme, toggle } = useTheme()
 const csrf = ref(''), loading = ref(true), busy = ref(false), error = ref(''), message = ref('')
 const next = new URLSearchParams(location.search).get('next')
 const permissionsReturn = ['/permissions', '/permissions?section=iris', '/permissions?section=models', '/permissions?section=defaults'].includes(next ?? '') ? next : ''
@@ -368,7 +366,7 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', preventLeave)
 <template>
   <div class="admin-shell">
     <header class="admin-top"><a href="/" class="admin-brand"><LogoMark class="admin-logo" />Copy Lee<span>内容管理</span></a>
-      <div class="top-actions"><a v-if="csrf" href="/permissions">权限控制台 ↗</a><a href="/" target="_blank">查看网站 ↗</a><button class="icon-button" @click="toggle" :aria-label="theme === 'dark' ? '切换浅色主题' : '切换深色主题'"><AppIcon :name="theme === 'dark' ? 'sun' : 'moon'" /></button><button v-if="csrf" @click="logout" :disabled="busy">退出</button></div>
+      <div class="top-actions"><a v-if="csrf" href="/permissions">权限控制台 ↗</a><a href="/" target="_blank">查看网站 ↗</a><ThemePicker /><button v-if="csrf" @click="logout" :disabled="busy">退出</button></div>
     </header>
     <Transition name="toast"><p v-if="error" class="feedback error" role="alert">{{ error }}<button class="toast-close" aria-label="关闭提示" @click="error = ''">×</button></p></Transition>
     <Transition name="toast"><p v-if="message && !error" class="feedback success" role="status">{{ message }}<button class="toast-close" aria-label="关闭提示" @click="message = ''">×</button></p></Transition>
@@ -591,8 +589,6 @@ runuser -u copylee -- .venv/bin/python -m app.cli reset-security --email you@exa
 .top-actions,.buttons { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .top-actions { font-size:13px; }
 .top-actions>a { color:var(--muted); transition:color .2s; }.top-actions>a:hover { color:var(--text); }
-.icon-button { display:grid; place-items:center; width:38px; height:38px; padding:0; }
-.icon-button svg { width:18px; height:18px; }
 button,.upload-button { font:inherit; font-size:13px; font-weight:500; padding:9px 16px; border:1px solid var(--field-line); border-radius:10px; background:var(--surface); color:var(--text); cursor:pointer; transition:border-color .2s,background .2s,color .2s,transform .2s var(--ease),box-shadow .2s; }
 button:hover:not(:disabled),.upload-button:hover { border-color:var(--accent); color:var(--accent); }
 button:active:not(:disabled) { transform:translateY(1px); }

@@ -2,11 +2,9 @@
 import { onMounted } from 'vue'
 import { account, loadAccount } from '../../account'
 import { accountUrl, mainSite } from '../../drive'
-import { useTheme } from '../../composables/useTheme'
-import AppIcon from '../AppIcon.vue'
+import ThemePicker from '../ThemePicker.vue'
 import LogoMark from '../LogoMark.vue'
 
-const { theme, toggle } = useTheme()
 // 云盘子域名上回到主站；在主站 /drive 下则回到首页。
 const home = mainSite || '/'
 onMounted(() => { void loadAccount() })
@@ -24,7 +22,7 @@ const profileUrl = mainSite ? `${mainSite}/account` : '/account'
         <span v-else-if="account">{{ account.name.slice(0, 1).toUpperCase() }}</span>
         <svg v-else viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5a7 7 0 0 1 14 0" /></svg>
       </a>
-      <button class="theme" type="button" :aria-label="theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'" @click="toggle"><AppIcon :name="theme === 'dark' ? 'moon' : 'sun'" /></button>
+      <ThemePicker />
     </div>
   </header>
 </template>
@@ -37,11 +35,9 @@ const profileUrl = mainSite ? `${mainSite}/account` : '/account'
 .top-actions { display:flex; align-items:center; gap:12px; }
 .back { color:var(--muted); font-size:13px; transition:color .2s; }
 .back:hover { color:var(--text); }
-.avatar,.theme { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; overflow:hidden; }
+.avatar { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; overflow:hidden; }
 .avatar { border:1px solid var(--line); background:var(--surface); color:var(--text-2); font-weight:700; font-size:14px; }
 .avatar img { width:100%; height:100%; object-fit:cover; }
 .avatar svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; }
-.theme { border:0; background:none; color:var(--text-2); cursor:pointer; }
-.theme :deep(svg) { width:18px; height:18px; }
 @media (max-width:600px) { .back { display:none; } }
 </style>

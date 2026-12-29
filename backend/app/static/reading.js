@@ -8,7 +8,7 @@
       entry.target.classList.add('is-visible');
       revealed.unobserve(entry.target);
     }
-  }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+  }, { threshold: 0, rootMargin: '0px 0px 36px 0px' });
   document.querySelectorAll('[data-reveal]').forEach(el => revealed.observe(el));
 
   // 列表与相邻文章卡片：网格高光跟随指针。

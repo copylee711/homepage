@@ -4,16 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="copylee 的个人主页：笔记、开源项目与个人服务入口。" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#fcfcfd" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/atom+xml" title="Copy Lee · Articles" href="/feed.xml" />
     <title>Copy Lee</title>
+    <style>html[data-theme="dark"]{background:#0c0d10;color-scheme:dark}html[data-theme="light"]{background:#fcfcfd;color-scheme:light}</style>
     <script>
       // 在首屏绘制前确定主题，避免闪烁：优先用户上次的选择，否则跟随系统
       ;(function () {
         var t = null
         try {
-          t = document.cookie.match(/(?:^|;\s*)copylee_theme=(dark|light)(?:;|$)/)?.[1]
+          t = document.cookie.match(/(?:^|;\s*)copylee_theme=(dark|light|system)(?:;|$)/)?.[1]
         } catch (e) {}
         try {
           t ||= localStorage.getItem('theme')

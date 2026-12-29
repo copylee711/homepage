@@ -48,7 +48,7 @@ body[style*="padding-right"] { padding-right: 0 !important; }
 }
 
 ::view-transition-new(root) {
-  animation: theme-reveal 0.7s cubic-bezier(0.65, 0, 0.2, 1);
+  animation: theme-reveal .38s cubic-bezier(.32, 0, .16, 1);
 }
 
 @keyframes theme-reveal {
@@ -108,7 +108,7 @@ a {
 @keyframes page-node-pop { from { opacity:0; transform:scale(0); } }
 @keyframes page-node-pulse { 50% { box-shadow:0 0 0 10px transparent; } }
 /* 标题逐字上浮，与首页字标入场同一节奏 */
-.page-title .char { display:inline-block; animation:page-char-up 1s var(--ease) both; animation-delay:calc(var(--c) * 45ms + 120ms); }
+.page-title .char { display:inline-block; animation:page-char-up .52s var(--ease) both; animation-delay:calc(var(--c) * 24ms + 30ms); }
 @keyframes page-char-up { from { opacity:0; transform:translateY(60%) rotate(4deg); filter:blur(6px); } }
 @media(max-width:600px) { .page-heading { padding-top:calc(var(--header-h) + 40px); padding-bottom:32px; } .page-back { position:static; display:inline-block; margin-top:24px; } .page-grid { width:70vw; opacity:.6; } }
 
@@ -190,10 +190,10 @@ a {
 /* 滚动渐入（配合 v-reveal），动画结束后指令会移除这两个类 */
 .reveal {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(12px);
   transition:
-    opacity 0.8s var(--ease),
-    transform 0.8s var(--ease) !important;
+    opacity 0.46s var(--ease),
+    transform 0.46s var(--ease) !important;
   transition-delay: var(--reveal-delay, 0ms) !important;
 }
 

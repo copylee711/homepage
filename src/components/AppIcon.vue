@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ name: 'cloud' | 'note' | 'article' | 'github' | 'arrow' | 'star' | 'sun' | 'moon' }>()
+defineProps<{ name: 'cloud' | 'note' | 'article' | 'github' | 'arrow' | 'star' | 'sun' | 'moon' | 'monitor' }>()
 </script>
 
 <template>
@@ -42,6 +42,10 @@ defineProps<{ name: 'cloud' | 'note' | 'article' | 'github' | 'arrow' | 'star' |
     <template v-else-if="name === 'article'">
       <path d="M4.5 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v13.5a1.5 1.5 0 0 0 1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V5Z" />
       <path d="M16.5 9h2.5a.5.5 0 0 1 .5.5v9a1.5 1.5 0 0 1-3 0M8 8h5M8 11.5h5M8 15h3" />
+    </template>
+    <template v-else-if="name === 'monitor'">
+      <rect x="2.5" y="4" width="19" height="13" rx="2.5" />
+      <path d="M12 17v3m-4 0h8" />
     </template>
     <template v-else-if="name === 'sun'">
       <circle cx="12" cy="12" r="4" />

@@ -12,7 +12,21 @@ let frame = 0
 const target = { x: 0, y: 0 }
 const current = { x: 0, y: 0 }
 
+let pointer: PointerEvent | undefined
 function tick() {
+  if (pointer && hero.value) {
+    // 同一帧内只读取一次布局，先读位置再更新视差与高光。
+    const rect = hero.value.getBoundingClientRect()
+    const g = glow.value?.getBoundingClientRect()
+    target.x = ((pointer.clientX - rect.left) / rect.width) * 2 - 1
+    target.y = ((pointer.clientY - rect.top) / rect.height) * 2 - 1
+    if (g && glow.value) {
+      glow.value.style.setProperty('--gx', `${pointer.clientX - g.left}px`)
+      glow.value.style.setProperty('--gy', `${pointer.clientY - g.top}px`)
+    }
+    hero.value.classList.add('is-pointing')
+    pointer = undefined
+  }
   current.x += (target.x - current.x) * 0.08
   current.y += (target.y - current.y) * 0.08
   hero.value?.style.setProperty('--px', current.x.toFixed(4))
@@ -23,23 +37,13 @@ function tick() {
 }
 
 function onPointerMove(e: PointerEvent) {
-  const el = hero.value
-  if (!el || e.pointerType === 'touch') return
-  const rect = el.getBoundingClientRect()
-  target.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
-  target.y = ((e.clientY - rect.top) / rect.height) * 2 - 1
+  if (e.pointerType === 'touch') return
+  pointer = e
   frame ||= requestAnimationFrame(tick)
-
-  // 网格高光直接跟手，不做缓动
-  if (glow.value) {
-    const g = glow.value.getBoundingClientRect()
-    glow.value.style.setProperty('--gx', `${e.clientX - g.left}px`)
-    glow.value.style.setProperty('--gy', `${e.clientY - g.top}px`)
-  }
-  el.classList.add('is-pointing')
 }
 
 function onPointerLeave() {
+  pointer = undefined
   target.x = 0
   target.y = 0
   frame ||= requestAnimationFrame(tick)
@@ -164,8 +168,8 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 
 .char {
   display: inline-block;
-  animation: char-up 1s var(--ease) both;
-  animation-delay: calc(var(--c) * 45ms + 160ms);
+  animation: char-up .62s var(--ease) both;
+  animation-delay: calc(var(--c) * 30ms + 60ms);
 }
 
 @keyframes char-up {
@@ -253,7 +257,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   width: 21px;
   height: 52px;
   margin-left: -10px;
-  animation: fade 1s ease 2.6s backwards;
+  animation: fade .65s ease 1.1s backwards;
 }
 
 .cue::before {
@@ -306,14 +310,14 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 
 /* 其余文案逐行入场 */
 .rise {
-  animation: rise 1s var(--ease) both;
-  animation-delay: calc(var(--i) * 110ms + 80ms);
+  animation: rise .56s var(--ease) both;
+  animation-delay: calc(var(--i) * 60ms + 30ms);
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(26px);
+    transform: translateY(14px);
   }
 }
 
@@ -359,7 +363,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent);
   mask-image: radial-gradient(closest-side, #000 20%, transparent);
   translate: calc(var(--px) * -6px) calc(var(--py) * -6px);
-  animation: fade 1.8s ease 0.2s both;
+  animation: fade .85s ease .08s both;
 }
 
 /* 指针附近的网格线提亮 */

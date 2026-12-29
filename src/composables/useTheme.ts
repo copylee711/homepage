@@ -2,6 +2,8 @@ import { ref } from 'vue'
 
 export type Theme = 'light' | 'dark'
 
+export type ThemeMode = Theme | 'system'
+
 const STORAGE_KEY = 'theme'
 
 // 初始值由 index.html 里的内联脚本在首屏绘制前写到 <html data-theme>
@@ -16,23 +18,25 @@ function apply(next: Theme) {
 }
 
 const system = window.matchMedia('(prefers-color-scheme: dark)')
+const systemTheme = ref<Theme>(system.matches ? 'dark' : 'light')
+const mode = ref<ThemeMode>('system')
 let pending: Theme | undefined
 
 function sharedPreference() {
   try {
-    const value = document.cookie.match(/(?:^|;\s*)copylee_theme=(dark|light)(?:;|$)/)?.[1]
-    if (value === 'light' || value === 'dark') return value
+    const value = document.cookie.match(/(?:^|;\s*)copylee_theme=(dark|light|system)(?:;|$)/)?.[1]
+    if (value === 'light' || value === 'dark' || value === 'system') return value
   } catch {}
 }
 
 function localPreference() {
   try {
     const value = localStorage.getItem(STORAGE_KEY)
-    if (value === 'light' || value === 'dark') return value
+    if (value === 'light' || value === 'dark' || value === 'system') return value
   } catch {}
 }
 
-function share(next: Theme) {
+function share(next: ThemeMode) {
   if (!['copylee.cn', 'cloud.copylee.cn'].includes(location.hostname)) return
   try {
     document.cookie = 'copylee_theme=' + next + '; Domain=copylee.cn; Path=/; Max-Age=31536000; SameSite=Lax; Secure'
@@ -40,7 +44,9 @@ function share(next: Theme) {
 }
 
 function sync() {
-  const next = sharedPreference() ?? localPreference() ?? (system.matches ? 'dark' : 'light')
+  systemTheme.value = system.matches ? 'dark' : 'light'
+  mode.value = sharedPreference() ?? localPreference() ?? 'system'
+  const next = mode.value === 'system' ? systemTheme.value : mode.value
   // 本页写 Cookie 也会收到通知，保留正在进行的切换动画。
   if (next === pending) return
   pending = undefined
@@ -70,27 +76,28 @@ type TransitionDocument = Document & {
 
 export function useTheme() {
   /** 切换主题；浏览器支持时，新主题从点击位置以圆形扩散开（样式见 base.css） */
-  const toggle = (e?: MouseEvent) => {
-    const next = (pending ?? theme.value) === 'dark' ? 'light' : 'dark'
+  const select = (choice: ThemeMode, e: MouseEvent) => {
+    mode.value = choice
+    const next = choice === 'system' ? systemTheme.value : choice
     pending = next
-    share(next)
+    share(choice)
     try {
-      localStorage.setItem(STORAGE_KEY, next)
+      localStorage.setItem(STORAGE_KEY, choice)
     } catch {
       // 隐私模式下存不了就只在本次会话生效
     }
 
     const doc = document as TransitionDocument
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!doc.startViewTransition || reduced) {
+    if (theme.value === next || !doc.startViewTransition || reduced) {
       pending = undefined
       apply(next)
       return
     }
 
     const root = document.documentElement
-    root.style.setProperty('--vt-x', `${e?.clientX ?? window.innerWidth}px`)
-    root.style.setProperty('--vt-y', `${e?.clientY ?? 0}px`)
+    root.style.setProperty('--vt-x', `${e.detail ? e.clientX : window.innerWidth}px`)
+    root.style.setProperty('--vt-y', `${e.clientY}px`)
     // 过渡被跳过或中断时这两个 promise 会 reject，主题本身不受影响，忽略即可
     const update = () => {
       if (pending !== next) return
@@ -103,5 +110,5 @@ export function useTheme() {
     // 过渡的回调要等下一帧；页面不在绘制（如窗口被遮挡）时兜底直接切换
     setTimeout(update, 400)
   }
-  return { theme, toggle }
+  return { mode, systemTheme, select }
 }

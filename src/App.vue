@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { contentStatus, fetchJson, ready, reloadContent, startContent } from './content'
-import AccountPage from './components/AccountPage.vue'
-import AdminPage from './components/AdminPage.vue'
 import BootScreen from './components/BootScreen.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import HeroSection from './components/HeroSection.vue'
@@ -14,6 +12,8 @@ import NoteSection from './components/NoteSection.vue'
 import PostSection from './components/PostSection.vue'
 import ScutSection from './components/ScutSection.vue'
 import { startScut } from './scut'
+const AdminPage = defineAsyncComponent(() => import('./components/AdminPage.vue'))
+const AccountPage = defineAsyncComponent(() => import('./components/AccountPage.vue'))
 // 小游戏代码较大，只在 /games 页面按需加载
 const GamesPage = defineAsyncComponent(() => import('./games/GamesPage.vue'))
 // 云盘与分享页按需加载；cloud 子域名的根路径就是云盘。
@@ -55,6 +55,8 @@ const isAccount = /^\/account(?:\/auth)?\/?$/.test(location.pathname)
 const isDeadbreak = /^\/games\/deadbreak\/?$/.test(location.pathname)
 const Deadbreak = defineAsyncComponent(() => import('./games/Deadbreak.vue'))
 const isGames = /^\/games(\/|$)/.test(location.pathname)
+const showBoot = ref(false)
+let bootTimer: number | undefined
 let stop: (() => void) | undefined
 let stopScut: (() => void) | undefined
 onMounted(async () => {
@@ -71,13 +73,15 @@ onMounted(async () => {
     }
   }
   stop = startContent()
-  if (!isPermissions && !isDrive && !isShare && !isDocPage && !isTeamPage) stopScut = startScut()
+  if (!ready.value) bootTimer = window.setTimeout(() => { showBoot.value = true }, 180)
+  if (isScut || (location.pathname === '/' && !onCloud)) stopScut = startScut()
 })
-onBeforeUnmount(() => { stop?.(); stopScut?.() })
+onBeforeUnmount(() => { clearTimeout(bootTimer); stop?.(); stopScut?.() })
 
 // 从其他页面打开 /#projects 等地址时，浏览器加载瞬间目标尚未渲染，原生锚点跳转会落空。
 // 内容就绪后再定位；之后 1.5 秒内上方区块异步加载导致的高度变化会继续校正，用户一旦滚动即停止。
 watch(ready, async value => {
+  if (value) clearTimeout(bootTimer)
   const id = decodeURIComponent(location.hash.slice(1))
   if (!value || !id || isAdmin || isPermissions || isScut || isAccount || isGames || isDrive || isShare || isDocPage || isDocs || isTeamPage || isTeams || isMessages) return
   await nextTick()
@@ -115,7 +119,7 @@ watch(ready, async value => {
   <template v-else-if="ready && (!isPermissions || permissionsCsrf)">
   <SiteHeader />
   <p v-if="contentStatus.stale" class="content-banner" role="status">暂时无法检查更新，正在显示已加载的内容。<button @click="reloadContent">重试</button></p>
-  <main :id="isPermissions || isScut || isAccount || isGames || isDocs || isTeams || isMessages ? 'top' : undefined">
+  <main :class="{ 'route-content': isAccount || isGames || isScut }" :id="isPermissions || isScut || isAccount || isGames || isDocs || isTeams || isMessages ? 'top' : undefined">
     <ScutSection v-if="isScut" full />
     <PermissionsPage v-else-if="isPermissions" :csrf="permissionsCsrf" />
     <AccountPage v-else-if="isAccount" />
@@ -134,17 +138,18 @@ watch(ready, async value => {
   </main>
   <SiteFooter />
   </template>
-  <Transition name="boot"><BootScreen v-if="!isDeadbreak && !isAdmin && (!isPermissions || permissionsCsrf) && !ready" /></Transition>
+  <Transition name="boot"><BootScreen v-if="!ready && (showBoot || !!contentStatus.error)" /></Transition>
   <ConfirmDialog />
 </template>
 
 <style scoped>
+.route-content { min-height:70vh; }
 .access-error { margin-top:32px; }
 .access-error a { color:var(--accent); }
 .content-banner button { color:var(--accent); border:0; background:none; cursor:pointer; font:inherit; }
-/* 内容就绪后加载页淡出并轻微放大，露出下方首页 */
-.boot-leave-active { transition:opacity .6s var(--ease),transform .6s var(--ease); }
-.boot-leave-to { opacity:0; transform:scale(1.04); }
+/* 快速跳转不显示加载层，慢连接加载完成后立即允许交互。 */
+.boot-leave-active { pointer-events:none; transition:opacity .16s ease-out; }
+.boot-leave-to { opacity:0; }
 .docs-page { padding-top:calc(var(--header-h) + 40px); padding-bottom:80px; min-height:70vh; }
 .messages-page { padding-bottom:48px; }
 @media (max-width:760px) { .messages-page { padding-top:calc(var(--header-h) + 16px); padding-bottom:16px; min-height:0; } }

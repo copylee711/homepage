@@ -14,7 +14,7 @@
 .reading-list-content { padding-top:16px; padding-bottom:64px; }
 .policy-content { padding-top:16px; padding-bottom:80px; }
 .policy-content .prose { max-width:760px; }
-.article-total { display:inline-block; margin-left:18px; color:var(--faint); font-size:16px; font-weight:500; letter-spacing:0; vertical-align:super; animation:reading-fade .8s ease .7s backwards; }
+.article-total { display:inline-block; margin-left:18px; color:var(--faint); font-size:16px; font-weight:500; letter-spacing:0; vertical-align:super; animation:reading-fade .45s ease .24s backwards; }
 .post-list { border-top:1px solid var(--line); }
 .post-item { position:relative; isolation:isolate; display:grid; grid-template-columns:104px 1fr 24px; gap:24px; padding:28px 16px; margin-inline:-16px; border-radius:var(--radius-sm); transition:opacity .3s,background-color .4s; }
 .post-item::before { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px); background-size:28px 28px; -webkit-mask-image:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),#000,transparent); mask-image:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),#000,transparent); opacity:0; transition:opacity .4s; pointer-events:none; }
@@ -179,10 +179,10 @@
 .float-top svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
 
 /* 入场 */
-.reading-rise { animation:reading-rise .85s var(--ease) var(--delay,0ms) both; }
-@keyframes reading-rise { from { opacity:0; transform:translateY(20px); } }
+.reading-rise { animation:reading-rise .48s var(--ease) calc(var(--delay,0ms) * .55) both; }
+@keyframes reading-rise { from { opacity:0; transform:translateY(12px); } }
 @keyframes reading-fade { from { opacity:0; } }
-.js [data-reveal] { opacity:0; transform:translateY(20px); transition:opacity .8s var(--ease) var(--reveal-delay,0ms),transform .8s var(--ease) var(--reveal-delay,0ms),background-color .4s; }
+.js [data-reveal] { opacity:0; transform:translateY(12px); transition:opacity .46s var(--ease) min(var(--reveal-delay,0ms),160ms),transform .46s var(--ease) min(var(--reveal-delay,0ms),160ms),background-color .4s; }
 .js [data-reveal].is-visible { opacity:1; transform:none; }
 @media(hover:hover) { .js .post-list:hover [data-reveal].is-visible { opacity:.5; transition-delay:0ms; } .js .post-list [data-reveal].is-visible:hover { opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .js [data-reveal] { opacity:1; transform:none; } .reading-progress { display:none; } }
