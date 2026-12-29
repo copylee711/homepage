@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
-import { account, accountApi, accountChecked, loadAccount } from '../account'
+import { account, accountApi, loadAccount } from '../account'
 import { loadBoard } from './api'
 
 const loading = ref(true)
@@ -32,13 +32,8 @@ document.title = '绝境突围 · Copy Lee'
 
 <template>
   <main class="deadbreak-player">
-    <div class="toolbar">
-      <a href="/games">← 全部游戏</a>
-      <span v-if="account">成绩同步 · 本机存档</span>
-      <a v-else-if="accountChecked" href="/account?next=/games/deadbreak">登录上榜 ↗</a>
-    </div>
     <span v-if="loading" class="loading" role="status">正在加载绝境突围…</span>
-    <iframe @load="loading = false" title="绝境突围" src="/deadbreak/index.html" allow="autoplay; clipboard-write; web-share" />
+    <iframe @load="loading = false" title="绝境突围" src="/deadbreak/index.html" allowfullscreen allow="fullscreen; autoplay; clipboard-write; web-share" />
   </main>
 </template>
 
@@ -46,9 +41,5 @@ document.title = '绝境突围 · Copy Lee'
 :global(html:has(.deadbreak-player)) { scrollbar-gutter:auto; overflow:hidden; }
 .loading { position:absolute; top:48%; pointer-events:none; }
 .deadbreak-player { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; background:#0d1618; color:#b7cacb; }
-.toolbar, iframe { width:min(100%, 520px); }
-.toolbar { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding-right:14px; }
-a { color:white; padding:11px 14px; }
-a:hover { text-decoration:underline; }
-iframe { flex:1; min-height:0; border:0; }
+iframe { width:100%; height:100%; border:0; }
 </style>
