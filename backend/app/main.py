@@ -1064,7 +1064,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         root = Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
         for path, modified in [
             ("/", None), ("/scut", None), ("/games", None),
-            *[(f"/games/{game}", None) for game in games.GAMES],
+            *[(f"/games/{game}", None) for game in games.GAME_PAGES],
             ("/posts", None),
         ] + [
             (f"/posts/{p['slug']}", p["updated_at"]) for p in published_posts(session)

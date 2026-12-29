@@ -89,7 +89,7 @@ def test_sitemap_public_routes_and_robots(server):
     assert len(urls) == len(set(urls))
     expected = {
         "/", "/scut", "/posts", "/notes", "/privacy", "/games",
-        "/games/watermelon", "/games/sheep", "/games/dungeon",
+        "/games/watermelon", "/games/sheep", "/games/dungeon", "/games/deadbreak",
     }
     assert {ORIGIN + path for path in expected}.issubset(urls)
     assert all(url.startswith(ORIGIN + "/") for url in urls)

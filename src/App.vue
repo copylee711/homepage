@@ -52,11 +52,13 @@ const isDrive = !isShare && (/^\/drive(\/|$)/.test(location.pathname) || (onClou
 const isAdmin = location.pathname === '/admin' || location.pathname.startsWith('/admin/')
 const isScut = location.pathname.replace(/\/$/, '') === '/scut'
 const isAccount = /^\/account(?:\/auth)?\/?$/.test(location.pathname)
+const isDeadbreak = /^\/games\/deadbreak\/?$/.test(location.pathname)
+const Deadbreak = defineAsyncComponent(() => import('./games/Deadbreak.vue'))
 const isGames = /^\/games(\/|$)/.test(location.pathname)
 let stop: (() => void) | undefined
 let stopScut: (() => void) | undefined
 onMounted(async () => {
-  if (isAdmin) return
+  if (isAdmin || isDeadbreak) return
   if (isPermissions) {
     try {
       const access = await fetchJson<{ redirect: string } | { csrf: string }>('/api/permissions/access' + location.search)
@@ -95,7 +97,8 @@ watch(ready, async value => {
 </script>
 
 <template>
-  <AdminPage v-if="isAdmin" />
+  <Deadbreak v-if="isDeadbreak" />
+  <AdminPage v-else-if="isAdmin" />
   <p v-else-if="isPermissions && !permissionsCsrf && permissionsError" class="container access-error" role="alert">{{ permissionsError }} <a href="/">返回主页</a></p>
   <template v-else-if="ready && isDocPage">
     <DocPage />
@@ -131,7 +134,7 @@ watch(ready, async value => {
   </main>
   <SiteFooter />
   </template>
-  <Transition name="boot"><BootScreen v-if="!isAdmin && (!isPermissions || permissionsCsrf) && !ready" /></Transition>
+  <Transition name="boot"><BootScreen v-if="!isDeadbreak && !isAdmin && (!isPermissions || permissionsCsrf) && !ready" /></Transition>
   <ConfirmDialog />
 </template>
 

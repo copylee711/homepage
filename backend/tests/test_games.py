@@ -28,7 +28,7 @@ def test_submit_requires_login_and_csrf(site):  # noqa: F811
 def test_best_only_increases(site):  # noqa: F811
     client, _, _, sent = site
     headers = signup(client, sent)
-    assert client.get("/api/account/games").json() == {"watermelon": None, "sheep": None, "dungeon": None}
+    assert client.get("/api/account/games").json() == {"watermelon": None, "sheep": None, "dungeon": None, "deadbreak": None, "deadbreak-defense": None, "deadbreak-daily": None}
     assert submit(client, headers, "watermelon", 500).json() == {
         "best": 500, "plays": 1, "improved": True}
     assert submit(client, headers, "watermelon", 300).json() == {
@@ -37,7 +37,7 @@ def test_best_only_increases(site):  # noqa: F811
         "best": 800, "plays": 3, "improved": True}
     assert client.get("/api/account/games").json() == {
         "watermelon": {"best": 800, "detail": 0, "plays": 3}, "sheep": None,
-        "dungeon": None}
+        "dungeon": None, "deadbreak": None, "deadbreak-defense": None, "deadbreak-daily": None}
     result = board(client, "watermelon")
     assert result["items"] == [{"rank": 1, "name": "读者", "avatar": "", "best": 800, "detail": 0}]
     assert result["me"] == {"best": 800, "detail": 0, "plays": 3, "rank": 1}
@@ -121,3 +121,31 @@ def test_dungeon_records_floor_and_checks_rate(site):  # noqa: F811
     assert post(4000, 600, 9).json()["improved"] is False
     assert board(client, "dungeon")["items"][0] | {"name": "", "avatar": ""} == {
         "rank": 1, "name": "", "avatar": "", "best": 4200, "detail": 3}
+
+
+def test_deadbreak_modes_and_midnight(site, monkeypatch):  # noqa: F811
+    from app import games
+
+    client, _, _, sent = site
+    headers = signup(client, sent)
+    now = "2026-12-29T15:59:59+00:00"
+    monkeypatch.setattr(games, "timestamp", lambda: now)
+    day, _ = games.daily_window(now)
+
+    def post(game, score, day=0):
+        return client.post(f"/api/account/games/{game}", headers=headers,
+                           json={"score": score, "duration": 60, "floor": 7, "day": day})
+
+    assert post("deadbreak", 200).is_success
+    assert post("deadbreak", 100).json()["best"] == 200
+    assert post("deadbreak-defense", 300).is_success
+    assert post(games.DAILY, 400, day).is_success
+    assert board(client, "deadbreak")["items"][0]["me"]
+    assert board(client, "deadbreak-defense")["me"]["detail"] == 7
+    assert board(client, games.DAILY)["me"]["best"] == 400
+    now = "2026-12-29T16:00:00+00:00"
+    assert board(client, games.DAILY) == {"items": [], "me": None}
+    assert client.get("/api/account/games").json()[games.DAILY] is None
+    assert post(games.DAILY, 500, day).status_code == 422
+    assert post(games.DAILY, 10, day + 1).json() == {"best": 10, "plays": 1, "improved": True}
+    assert board(client, "deadbreak")["me"]["best"] == 200

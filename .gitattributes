@@ -6,3 +6,4 @@
 deploy/Caddyfile* text eol=lf
 legacy/sftpgo/99copylee-sftpgo text eol=lf
 *.png binary
+public/deadbreak/assets/* -text -diff linguist-generated=true
