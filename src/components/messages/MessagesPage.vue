@@ -58,7 +58,7 @@ function setUrl() {
   const search = new URLSearchParams(location.search)
   search.delete('invite')
   if (activeId.value) search.set('with', activeId.value); else search.delete('with')
-  history.replaceState(null, '', `${location.pathname}${search.size ? `?${search}` : ''}`)
+  history.replaceState(history.state, '', `${location.pathname}${search.size ? `?${search}` : ''}`)
 }
 
 // —— 会话 ——
@@ -229,11 +229,14 @@ function snippet(message: ChatMessage | null) {
 const statusText: Record<string, string> = { accepted: '已接受', declined: '已拒绝', expired: '已失效' }
 
 let timer: ReturnType<typeof setInterval> | undefined
+let disposed = false
 let ticks = 0
 onMounted(async () => {
   await loadAccount()
+  if (disposed) return
   if (!account.value) { loading.value = false; return }
   await loadAll()
+  if (disposed) return
   loading.value = false
   const token = params.get('invite')
   if (token) loadInvite(token)
@@ -246,7 +249,7 @@ onMounted(async () => {
     if (++ticks % 5 === 0) loadAll()
   }, 4000)
 })
-onBeforeUnmount(() => clearInterval(timer))
+onBeforeUnmount(() => { disposed = true; clearInterval(timer) })
 watch(account, value => { if (!value) clearInterval(timer) })
 </script>
 

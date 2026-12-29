@@ -36,7 +36,7 @@ async function decide(approve: boolean) {
 function close() {
   const params = new URLSearchParams(location.search)
   params.delete('device')
-  history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`)
+  history.replaceState(history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}`)
   emit('done')
 }
 </script>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { account, features, loadAccount } from '../account'
+import { route } from '../navigation'
 import { site } from '../content'
 import { unread, watchUnread } from '../friends'
 import ThemePicker from './ThemePicker.vue'
@@ -9,11 +10,11 @@ import LogoMark from './LogoMark.vue'
 const props = defineProps<{ readingSite?: { name: string; cloud: string } }>()
 const headerSite = computed(() => props.readingSite ?? site.value)
 
-const path = location.pathname.replace(/\/$/, '')
-const isAccount = path === '/account'
+const path = computed(() => route.value.url.pathname.replace(/\/$/, ''))
+const isAccount = computed(() => path.value === '/account')
 // 非首页时，锚点链接回到首页对应区块。
-const onHome = path === ''
-const at = (route: string) => path === route || path.startsWith(route + '/')
+const onHome = computed(() => path.value === '')
+const at = (route: string) => path.value === route || path.value.startsWith(route + '/')
 // 首页上滚动到作品区时高亮 Make；入口区没有单独的导航项，仍算 Home。
 const sections = ['top', 'portals', 'projects']
 
@@ -33,22 +34,22 @@ const groups = computed<Group[]>(() => {
     { id: 'read', label: 'Read', items: [
       { label: 'Articles', href: '/posts', hint: '长文与随笔', current: at('/posts') },
       { label: 'Notes', href: '/notes', hint: '学习笔记', current: at('/notes') },
-      { label: 'SCUT', href: '/scut', hint: '华工通知聚合', current: path === '/scut' },
+      { label: 'SCUT', href: '/scut', hint: '华工通知聚合', current: path.value === '/scut' },
     ] },
     { id: 'make', label: 'Make', items: [
-      { label: 'Projects', href: `${onHome ? '' : '/'}#projects`, hint: '开源作品', current: onHome && section.value === 'projects' },
-      { label: 'Games', href: '/games', hint: '小游戏', current: path.startsWith('/games') },
+      { label: 'Projects', href: `${onHome.value ? '' : '/'}#projects`, hint: '开源作品', current: onHome.value && section.value === 'projects' },
+      { label: 'Games', href: '/games', hint: '小游戏', current: path.value.startsWith('/games') },
     ] },
   ]
   if (account.value) {
     const workspace: Item[] = [
-      { label: 'Teams', href: '/teams', hint: '团队空间与文件', current: path === '/teams' },
-      { label: 'Docs', href: '/docs', hint: '协作文档', current: path === '/docs' },
-      { label: 'Messages', href: '/messages', hint: unreadHint.value || '好友与私信', current: path === '/messages', dot: unreadCount.value > 0 },
+      { label: 'Teams', href: '/teams', hint: '团队空间与文件', current: path.value === '/teams' },
+      { label: 'Docs', href: '/docs', hint: '协作文档', current: path.value === '/docs' },
+      { label: 'Messages', href: '/messages', hint: unreadHint.value || '好友与私信', current: path.value === '/messages', dot: unreadCount.value > 0 },
     ]
     if (features.value.drive && headerSite.value) workspace.push({ label: 'Cloud', href: headerSite.value.cloud, hint: '个人云盘', external: true })
     if (features.value.iris) workspace.push({ label: 'Iris', href: features.value.iris, hint: 'AI 工作区', external: true })
-    if (features.value.admin) workspace.push({ label: 'Permissions', href: '/permissions', hint: '权限控制台', current: path === '/permissions' })
+    if (features.value.admin) workspace.push({ label: 'Permissions', href: '/permissions', hint: '权限控制台', current: path.value === '/permissions' })
     result.push({ id: 'workspace', label: 'Workspace', items: workspace })
   }
   return result
@@ -61,7 +62,7 @@ watch(account, value => {
   stopUnread?.(); stopUnread = undefined
   if (value) stopUnread = watchUnread()
 }, { immediate: true })
-const homeActive = computed(() => onHome && section.value !== 'projects')
+const homeActive = computed(() => onHome.value && section.value !== 'projects')
 const groupActive = (group: Group) => group.items.some(item => item.current)
 
 // 桌面端悬停展开，离开稍等再收起；触屏与键盘点按切换。
@@ -96,7 +97,7 @@ function onFocus(event: FocusEvent) {
 
 const onScroll = () => {
   scrolled.value = window.scrollY > 8
-  if (!onHome) return
+  if (!onHome.value) return
   let current = 'top'
   for (const id of sections) {
     const el = document.getElementById(id)
@@ -105,12 +106,18 @@ const onScroll = () => {
   section.value = current
 }
 
+watch(route, () => {
+  closeMenus()
+  onScroll()
+  if (!isAccount.value) loadAccount()
+}, { flush: 'post' })
+
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('pointerdown', onDocument)
   document.addEventListener('keydown', onKey)
-  if (!isAccount) loadAccount()
+  if (!isAccount.value) loadAccount()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)

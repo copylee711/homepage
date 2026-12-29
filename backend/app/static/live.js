@@ -1,10 +1,13 @@
-(() => {
+export function mountLive(signal) {
   let versions = JSON.parse(document.getElementById('content-versions').textContent);
   let failures = 0, timer;
+  signal.addEventListener('abort', () => clearTimeout(timer), { once:true });
   const json = async path => {
     const response = await fetch(path, { cache:'no-store', signal:AbortSignal.timeout(10000) });
     if (!response.ok) throw new Error('内容暂时不可用');
-    return response.json();
+    const data = await response.json();
+    signal.throwIfAborted();
+    return data;
   };
   const updateList = items => {
     const list = document.getElementById('post-list');
@@ -56,8 +59,8 @@
       }
       versions=next; failures=0;
     } catch { failures=Math.min(failures+1,4); }
-    timer=setTimeout(check,30000 * 2 ** failures);
+    if (!signal.aborted) timer=setTimeout(check,30000 * 2 ** failures);
   }
-  document.addEventListener('visibilitychange', () => { if(document.hidden) clearTimeout(timer); else check(); });
+  document.addEventListener('visibilitychange', () => { if(document.hidden) clearTimeout(timer); else check(); }, { signal });
   timer=setTimeout(check,30000);
-})();
+}

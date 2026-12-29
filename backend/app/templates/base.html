@@ -16,7 +16,7 @@
   {% if structured is defined %}<script type="application/ld+json">{{ structured | tojson }}</script>{% endif %}
   {% for url in (header_assets.css if header_assets else css_urls) %}<link rel="stylesheet" href="{{ url }}">{% endfor %}
   <link rel="stylesheet" href="/content-assets/reading.css">
-  {% if math is defined and math and math_assets %}{% for url in math_assets.css %}<link rel="stylesheet" href="{{ url }}">{% endfor %}<script type="module" src="{{ math_assets.js }}"></script>{% endif %}
+  {% if math is defined and math and math_assets and not header_assets %}{% for url in math_assets.css %}<link rel="stylesheet" href="{{ url }}">{% endfor %}<script type="module" src="{{ math_assets.js }}"></script>{% endif %}
   <script src="/content-assets/theme.js"></script>
 </head>
 <body data-slug="{{ article.slug if article is defined and article else '' }}" data-post-revision="{{ article.public_revision if article is defined and article else 0 }}">
@@ -36,8 +36,15 @@
   </div></footer>
   <a class="float-top" href="#top" aria-label="回到顶部"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15V5m-5 5 5-5 5 5"/></svg></a>
   <script id="content-versions" type="application/json">{{ version | tojson }}</script>
-  <script src="/content-assets/reading.js" defer></script>
-  {% if header_assets %}<script type="module" src="{{ header_assets.js }}"></script>{% endif %}
-  <script src="/content-assets/live.js" defer></script>
+  {% if header_assets %}<script type="module" src="{{ header_assets.js }}"></script>
+  {% else %}
+  <script type="module">
+    import { mountReading } from '/content-assets/reading.js'
+    import { mountLive } from '/content-assets/live.js'
+    const { signal } = new AbortController()
+    mountReading(signal)
+    mountLive(signal)
+  </script>
+  {% endif %}
 </body>
 </html>

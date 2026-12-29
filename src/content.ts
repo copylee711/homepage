@@ -8,7 +8,8 @@ export const notes = ref<NoteSummary[]>([])
 export const contentStatus = reactive({ loading: true, error: '', stale: false })
 // 仅复用短期的公开站点配置，账户、权限和各页数据仍由各自接口获取。
 const cacheKey = 'copylee.site.v1'
-const home = location.pathname === '/' && !location.hostname.startsWith('cloud.')
+const onHome = () => location.pathname === '/' && !location.hostname.startsWith('cloud.')
+let homeLoaded = false
 let versions = { site: 0, repos: 0, posts: 0, notes: 0 }
 let timer: ReturnType<typeof setTimeout> | undefined
 let failures = 0
@@ -27,7 +28,8 @@ export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T>
   return response.json()
 }
 
-async function refresh(force = false) {
+async function refresh(force = false, home = onHome()) {
+  if (!force && document.getElementById('content-versions')) return // 阅读页由 mountLive 检查版本
   if (active) return active
   active = (async () => {
     try {
@@ -49,9 +51,9 @@ async function refresh(force = false) {
       if (repoData) { repos.value = repoData.items; next.repos = repoData.revision }
       if (postData) { posts.value = postData.items; next.posts = postData.revision }
       if (noteData) { notes.value = noteData.items; next.notes = noteData.revision }
-      versions = next
+      if (home) homeLoaded = true
+      versions = home ? next : { ...versions, site: next.site }
       contentStatus.error = ''; contentStatus.stale = false; failures = 0
-      if (site.value) document.title = location.pathname.replace(/\/$/, '') === '/scut' ? `SCUT · ${site.value.name}` : site.value.name
     } catch (error) {
       contentStatus.error = error instanceof Error ? error.message : '内容加载失败'
       contentStatus.stale = !!site.value
@@ -62,6 +64,13 @@ async function refresh(force = false) {
     }
   })()
   return active
+}
+
+// 从阅读页或子页面首次进入首页时，先取齐列表再交换正文。
+export async function prepareContent(home: boolean) {
+  if (active && (!site.value || (home && !homeLoaded))) await active
+  if (!site.value || (home && !homeLoaded)) await refresh(true, home)
+  if (!site.value || (home && !homeLoaded)) throw Error('内容暂时不可用')
 }
 
 export async function reloadContent() {
@@ -75,7 +84,7 @@ function schedule() {
 }
 
 export function startContent() {
-  if (!home) {
+  if (!onHome()) {
     try {
       const cached = JSON.parse(sessionStorage.getItem(cacheKey) ?? 'null')
       if (cached?.site?.name && Array.isArray(cached.site.socials) && Date.now() - cached.time < 300_000) {

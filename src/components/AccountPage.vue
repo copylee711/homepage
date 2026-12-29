@@ -32,7 +32,7 @@ function closeTerms() {
   termsView.value = false
   const params = new URLSearchParams(location.search)
   params.delete('view')
-  window.history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`)
+  window.history.replaceState(window.history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}`)
 }
 const hasStorage = computed(() => features.value.drive || features.value.images)
 const tabList = computed(() => [['favorites', '收藏'], ['history', '浏览记录'], ...(hasStorage.value ? [['storage', '存储']] : []), ['feedback', '反馈'], ['settings', '账户设置']])
@@ -55,7 +55,7 @@ const githubRegistration = ref<{ email: string; name: string }>()
 const githubOtp = ref(false)
 const githubSubmitted = ref(false), showGithubPassword = ref(false)
 const githubPasswordInput = ref<HTMLInputElement>(), githubConsentInput = ref<HTMLInputElement>()
-if (githubCallback) window.history.replaceState(null, '', '/account/auth')
+if (githubCallback) window.history.replaceState(window.history.state, '', '/account/auth')
 const captchaBusy = ref(false)
 const favorites = ref<AccountEntry[]>([]), history = ref<AccountEntry[]>([])
 const gameBests = ref<Partial<Record<GameId, GameBest | null>>>({})
@@ -239,7 +239,7 @@ let warmup: ReturnType<typeof setTimeout> | undefined
 function warmCaptcha() {
   const captcha = config.value?.captcha
   if (!captcha?.enabled || !accountChecked.value || account.value || mode.value === 'login' || warmup !== undefined) return
-  const prepare = () => { void prepareEmailCaptcha(captcha).catch(() => {}) }
+  const prepare = () => { if (!captchaLifetime.signal.aborted) void prepareEmailCaptcha(captcha).catch(() => {}) }
   // 入场动画约 1.2 秒，结束后再等空闲时段加载
   warmup = setTimeout(() => {
     if (typeof requestIdleCallback === 'function') requestIdleCallback(prepare, { timeout: 3000 })
@@ -251,9 +251,11 @@ watch([mode, account, accountChecked, config], warmCaptcha)
 onMounted(async () => {
   document.title = 'Account · Copy Lee'
   config.value = await fetchJson<AccountConfig>('/api/account/config').catch(() => undefined)
+  if (captchaLifetime.signal.aborted) return
   const params = new URLSearchParams(location.search)
   if (params.get('mode') === 'register') mode.value = 'register'
   await loadAccount()
+  if (captchaLifetime.signal.aborted) return
   if (githubCallback) {
     if (githubParams.has('error')) error.value = 'GitHub 授权已取消或未完成，请重新开始。'
     else if (!githubState || !githubCode) error.value = 'GitHub 回调信息不完整，请重新开始。'

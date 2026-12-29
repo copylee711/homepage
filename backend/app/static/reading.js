@@ -1,4 +1,4 @@
-(() => {
+export function mountReading(signal) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 滚动渐入：与主页 v-reveal 相同的阈值和节奏。
@@ -19,7 +19,7 @@
     const rect = card.getBoundingClientRect();
     card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
     card.style.setProperty('--my', `${event.clientY - rect.top}px`);
-  }, { passive: true });
+  }, { passive: true, signal });
 
   const progress = document.querySelector('.reading-progress span');
   const floatTop = document.querySelector('.float-top');
@@ -34,8 +34,12 @@
     const ratio = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
     progress.style.transform = `scaleX(${ratio})`;
   };
-  addEventListener('scroll', () => { frame ||= requestAnimationFrame(onScroll); }, { passive: true });
-  addEventListener('resize', onScroll, { passive: true });
+  addEventListener('scroll', () => { frame ||= requestAnimationFrame(onScroll); }, { passive: true, signal });
+  addEventListener('resize', onScroll, { passive: true, signal });
+  signal.addEventListener('abort', () => {
+    revealed.disconnect();
+    cancelAnimationFrame(frame);
+  }, { once: true });
   onScroll();
 
   // 笔记列表：本地搜索与分类筛选。
@@ -109,10 +113,10 @@
       for (const [heading, link] of links) link.classList.toggle('active', heading === current);
     };
     let spyFrame = 0;
-    addEventListener('scroll', () => { spyFrame ||= requestAnimationFrame(() => { spyFrame = 0; spy(); }); }, { passive: true });
+    signal.addEventListener('abort', () => cancelAnimationFrame(spyFrame), { once: true });
+    addEventListener('scroll', () => { spyFrame ||= requestAnimationFrame(() => { spyFrame = 0; spy(); }); }, { passive: true, signal });
     spy();
   }
-  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 
   // 代码块：语言标签与复制按钮。
   for (const pre of prose.querySelectorAll('pre')) {
@@ -139,4 +143,4 @@
     img.addEventListener('load', () => img.classList.remove('img-pending'), { once: true });
     img.addEventListener('error', () => img.classList.remove('img-pending'), { once: true });
   }
-})();
+}
