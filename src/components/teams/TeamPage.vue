@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { account, accountChecked, loadAccount } from '../../account'
 import { promptDialog } from '../../composables/useConfirm'
 import { accountUrl, driveTeam, formatSize, joinPath, mainSite } from '../../drive'
@@ -15,6 +15,7 @@ import TeamMembers from './TeamMembers.vue'
 import TeamSettings from './TeamSettings.vue'
 import TeamTree from './TeamTree.vue'
 import TextEditor from './TextEditor.vue'
+const OfficeDrafts = defineAsyncComponent(() => import('./OfficeDrafts.vue'))
 
 // 团队工作区：左侧文件树，右侧是当前文件夹的文件管理（复用云盘组件，接口带上团队代号）。
 const id = /^\/t\/([a-z0-9]+)\/?$/.exec(location.pathname)?.[1] ?? ''
@@ -116,6 +117,7 @@ onMounted(load)
           </div>
         </header>
         <p v-if="error" class="d-note error" role="alert">{{ error }}<button class="dismiss" type="button" aria-label="关闭" @click="error = ''">×</button></p>
+        <OfficeDrafts v-if="team.core_office" :team="team" />
         <DriveFiles ref="files" team @changed="changed" @navigate="path => current = path" @open-doc="goDoc" @edit-text="openText">
           <template #tools="{ path, readOnly }">
             <button v-if="canEdit" class="d-btn" type="button" :disabled="readOnly" @click="newText(path)">新建文本</button>

@@ -4,6 +4,7 @@ import type { Person } from './docs'
 
 export type TeamRole = 'owner' | 'edit' | 'view'
 export interface Team {
+  core_office?: boolean
   id: string; name: string; description: string; role: TeamRole; owner: Person | null
   quota: number; used: number; files: number; members: number; docs: number
   created_at: number; updated_at: number; dav_url: string

@@ -241,6 +241,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(drive_router)
     app.include_router(docs_router)
     app.include_router(teams.router)
+    if settings.core_office:
+        from office.web import install_homepage
+
+        install_homepage(app)
     app.include_router(friends_router)
     app.include_router(messages_router)
     app.include_router(github_oauth.router)

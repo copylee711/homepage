@@ -110,7 +110,7 @@ def team_view(session: Session, settings, team: Team, role: str) -> dict:
             "owner": person(session.get(User, team.user_id)), "quota": team.quota_bytes,
             "used": team.used_bytes, "files": team.used_files, "members": members + 1,
             "docs": docs, "created_at": team.created_at, "updated_at": team.updated_at,
-            "dav_url": dav_url(settings, team)}
+              "dav_url": dav_url(settings, team), "core_office": settings.core_office}
 
 
 def member_rows(session: Session, team: Team) -> list[dict]:

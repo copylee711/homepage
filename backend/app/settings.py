@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:8000,http://localhost:5173"
     secure_cookie: bool = False
     public_admin: bool = False
+    # Optional companion checkout on PYTHONPATH, disabled by default.
+    core_office: bool = False
     sync_enabled: bool = True
     scut_sync_enabled: bool = True
     github_token: str = ""
