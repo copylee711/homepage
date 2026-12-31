@@ -69,3 +69,11 @@ Actions 的 Deploy backend：测试 → 上传全新 release → uv frozen 同�
 恢复演练先用备份生成全新临时目录，确认数据库、图片及文章一致，原数据库保持运行。正式回滚时：停止后台和备份定时器 → 从指定快照恢复到新目录 → 将原数据目录移到明确的保留位置 → 切换恢复目录为 `/var/lib/copylee` → 修正服务用户所有权和目录权限 → 选择匹配迁移版本的代码 release → 启动并健康检查 → 重启备份定时器。恢复后旧会话无效，需要登录。
 
 脚本 backup 默认保留 14 份，仅包括已保存内容引用的图片。备份包含管理员哈希，必须保持私有；异机备份由用户选择目标后再配置，第一版没有向 OSS 或其他外部服务传输备份。
+
+## 账户 Bot 与 Office
+
+账户助手独立于 Office 挂载开关。通过仅 root 可读、由 systemd 加载的独立环境文件提供 COPYLEE_BOT_MASTER（Fernet 密钥，生成一次后存放于数据库备份之外并单独备份）。没有此配置时账户助手返回 503。更换主密钥前要迁移密文，不能直接覆盖旧密钥。账户注销触发删除助手配置。个人密钥、偏好和手工记忆作为一个账户记录加密保存，不写入 Office 文档、日志或前端存储。
+
+公共服务可选。配置 COPYLEE_BOT_PROVIDER（deepseek 或 openai）、COPYLEE_BOT_MODEL、COPYLEE_BOT_SITE_KEY 和 COPYLEE_BOT_DAILY（每账户每日成功次数）后重启主站服务。不配置公共密钥或额度时仅提供个人密钥模式。由服务端限定模型地址，站点密钥不返回给用户。上线复测未登录 /api/account/bot 返回 401，检查 /account?tab=bot 的保存、重载、移除密钥和模型调用。勿在提交或验收截图中展示真实密钥。
+
+Office 与主站共用单进程后端。Office 发布目录包括经过验证的 office 包、dist 与同版本源码包。将发布目录和相应锁文件安装的独立依赖目录加到主站 PYTHONPATH，启用 COPYLEE_CORE_OFFICE=true。云盘子域代理 /office/* 和 /office-static/* 以及 /api/*，主域页面重定向到云盘。发布前备份 content.db、静态入口、服务与 Caddy 配置和前一版本软链接。失败时切回两处软链接、入口和配置并重启服务，保留上线后的业务写入，不用旧库直接覆盖。发布后核验健康检查、匿名拒绝、WebSocket 和资源哈希。

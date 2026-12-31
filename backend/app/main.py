@@ -240,6 +240,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(drive_router)
     app.include_router(docs_router)
+    from .account_bot import router as bot_router
+    app.include_router(bot_router)
     app.include_router(teams.router)
     if settings.core_office:
         from office.web import install_homepage

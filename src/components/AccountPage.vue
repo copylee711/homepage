@@ -11,6 +11,7 @@ import FeedbackPanel from './FeedbackPanel.vue'
 import StorageSummary from './StorageSummary.vue'
 import StorageTerms from './StorageTerms.vue'
 import DriveDialog from './drive/DriveDialog.vue'
+import AccountBot from './AccountBot.vue'
 import AccountSecurity from './AccountSecurity.vue'
 import SyncboardLink from './SyncboardLink.vue'
 import SyncboardDevices from './SyncboardDevices.vue'
@@ -22,7 +23,7 @@ import type { EmailCaptchaConfig } from '../email-captcha'
 
 type Mode = 'login' | 'register' | 'reset'
 const mode = ref<Mode>('login')
-const tab = ref<'favorites' | 'history' | 'storage' | 'feedback' | 'settings'>('favorites')
+const tab = ref<'favorites' | 'history' | 'storage' | 'feedback' | 'bot' | 'settings'>('favorites')
 // 云盘与图床由管理员单独开通；没有权限的用户看不到“存储”标签。
 // 页脚的“云盘与图床协议”链接打开 /account?view=terms；未同意时转到存储标签里的同意表单。
 // SyncBoard opens /account?device=<登录码> so the user confirms its relay login here.
@@ -35,7 +36,7 @@ function closeTerms() {
   window.history.replaceState(window.history.state, '', `${location.pathname}${params.size ? `?${params}` : ''}`)
 }
 const hasStorage = computed(() => features.value.drive || features.value.images)
-const tabList = computed(() => [['favorites', '收藏'], ['history', '浏览记录'], ...(hasStorage.value ? [['storage', '存储']] : []), ['feedback', '反馈'], ['settings', '账户设置']])
+const tabList = computed(() => [['favorites', '收藏'], ['history', '浏览记录'], ...(hasStorage.value ? [['storage', '存储']] : []), ['bot', '我的 Bot'], ['feedback', '反馈'], ['settings', '账户设置']])
 const busy = ref(false), error = ref(''), message = ref('')
 const email = ref(''), password = ref(''), code = ref(''), name = ref(''), agree = ref(false)
 // 开启两步验证的账户：密码通过后服务器提示需要验证码，再显示第二步。
@@ -366,6 +367,7 @@ onBeforeUnmount(() => { clearInterval(timer); clearTimeout(warmup); captchaLifet
               <ImageHosting v-if="features.images" @enabled="value => { if (!value) loadAccount(true) }" />
             </template>
           </div>
+          <AccountBot v-else-if="tab === 'bot'" />
           <FeedbackPanel v-else-if="tab === 'feedback'" :captcha="config?.captcha && { ...config.captcha, sceneId: config.captcha.feedbackSceneId || config.captcha.sceneId }" />
           <template v-else-if="tab !== 'settings'">
             <div v-if="tab === 'history' && history.length" class="panel-actions"><button class="ghost" type="button" @click="clearHistory">清空记录</button></div>
@@ -468,7 +470,7 @@ button:disabled { opacity:.5; cursor:default; }
 .game-bests span { color:var(--muted); font-family:var(--font-mono); font-size:12px; }
 .panel { min-width:0; }
 .admin-link { display:block; text-align:center; text-decoration:none; }
-.tabs { max-width:520px; }
+.tabs { max-width:680px; overflow-x:auto; } .tabs button{white-space:nowrap}
 .panel-actions { display:flex; justify-content:flex-end; margin-top:16px; }
 .entries { list-style:none; margin:16px 0 0; padding:0; border-top:1px solid var(--line); }
 .entries li { display:grid; grid-template-columns:72px 1fr auto auto; align-items:center; gap:16px; padding:16px 4px; border-bottom:1px solid var(--line); }
