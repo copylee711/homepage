@@ -245,7 +245,8 @@ def list_dir(request: Request, path: str = "/", session: Session = Depends(datab
     path = paths.clean(path)
     entries = drive.list(path)
     mount, _ = drive.resolve(path)
-    return {"path": path, "read_only": mount.read_only or mount.backend.read_only,
+    return {"path": path, "core_office": settings_of(request).core_office,
+            "read_only": mount.read_only or mount.backend.read_only,
             "items": [entry_view(entry, paths.join(path, entry.name)) for entry in entries]}
 
 

@@ -4,7 +4,7 @@ import { fetchJson } from './content'
 
 /** doc：团队文档的只读 Markdown 快照，值为文档 id。 */
 export interface DriveEntry { name: string; path: string; dir: boolean; size: number; mtime: number; doc?: string }
-export interface DriveListing { path: string; read_only: boolean; items: DriveEntry[] }
+export interface DriveListing { core_office?: boolean; path: string; read_only: boolean; items: DriveEntry[] }
 export interface DriveMount { id: string; path: string; kind: 'local' | 'oss'; location: string; quota: number; read_only: boolean; used: number; files: number }
 export interface StorageSummary { drive_enabled: boolean; images_enabled: boolean; agreed: boolean; terms_accepted_at: string | null; quota: number | null; max_image: number; used: number; images_used: number; drive_used: number }
 export interface DriveCredential { id: string; kind: 'ssh_key' | 'app_password'; name: string; fingerprint: string; created_at: number; last_used: number | null }

@@ -80,7 +80,7 @@ copylee.cn {
         }
     }
     # 协作文档的编辑页需要 WebSocket，ESA 免费版不支持；团队工作区要上传大文件。统一跳到直连源站的云盘子域名。
-    @docpage path /doc/* /d/* /t/*
+    @docpage path /doc/* /d/* /t/* /office/* /office-static/*
     redir @docpage https://cloud.copylee.cn{uri} 302
     handle /account/auth {
         root * /var/www/copylee
@@ -140,6 +140,10 @@ cloud.copylee.cn {
     }
     handle @esa_only {
         respond "请在 copylee.cn 上完成此操作" 403
+    }
+    @office path /office/* /office-static/*
+    handle @office {
+        reverse_proxy 127.0.0.1:8000
     }
     handle /api/* {
         reverse_proxy 127.0.0.1:8000

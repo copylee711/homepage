@@ -129,10 +129,21 @@ function sortBy(key: typeof sortKey.value) {
   else { sortKey.value = key; sortDesc.value = key !== 'name' }
 }
 
-function activate(entry: DriveEntry) {
+async function activate(entry: DriveEntry) {
   if (entry.dir) { void load(entry.path, true); return }
   if (props.team && entry.doc) { emit('openDoc', entry.doc); return }
   if (props.team && isTextName(entry.name)) { emit('editText', entry); return }
+  if (listing.value?.core_office && /\.(docx|xlsx|pptx)$/i.test(entry.name)) {
+    if (loading.value) return
+    loading.value = true
+    error.value = ''
+    try {
+      const { id } = await driveApi<{ id: string }>('/office', 'POST', { path: entry.path })
+      location.assign('/office/' + id)
+    } catch (err) { error.value = describe(err) }
+    finally { loading.value = false }
+    return
+  }
   if (previewable(kindOf(entry.name))) dialog.value = { kind: 'preview', entry }
   else location.href = downloadUrl(entry.path)
 }
