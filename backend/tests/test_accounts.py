@@ -222,3 +222,19 @@ def test_privacy_page_and_police_number(site):
     assert police == {"text": "粤公网安备44011302006057号", "code": "44011302006057"}
     html = client.get("/posts").text
     assert "code=44011302006057" in html and "beian-police.png" in html and "/privacy" in html
+
+
+def test_system_mail_reply_to(server, monkeypatch):  # noqa: F811
+    from unittest.mock import MagicMock
+
+    _, _, settings = server
+    smtp = MagicMock()
+    monkeypatch.setattr(accounts.smtplib, "SMTP_SSL", smtp)
+    monkeypatch.setattr("app.security.decrypt", lambda *_: "test")
+    value = accounts.ACCOUNTS_DEFAULTS.copy()
+    value["smtp"] = dict(value["smtp"], username="noreply@copylee.cn")
+    accounts.send_mail(value, settings, EMAIL, *accounts.code_mail("123456", "register", "Copy Lee"))
+    message = smtp.return_value.send_message.call_args.args[0]
+    assert message["Reply-To"] == "support@copylee.cn"
+    assert message["From"].addresses[0].addr_spec == "noreply@copylee.cn"
+    assert message["To"] == EMAIL

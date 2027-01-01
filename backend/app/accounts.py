@@ -163,6 +163,7 @@ def send_mail(value: dict, settings, to: str, subject: str, text: str, html: str
     smtp = value["smtp"]
     message = EmailMessage()
     message["Subject"] = subject
+    message["Reply-To"] = "support@copylee.cn"
     message["From"] = formataddr((smtp["fromName"], smtp["fromAddress"] or smtp["username"]))
     message["To"] = to
     message.set_content(text)

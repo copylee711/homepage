@@ -27,6 +27,10 @@ const year = new Date().getFullYear()
         </nav>
       </div>
 
+      <div class="contact-links">
+        <a href="mailto:copy@copylee.cn">技术交流与合作 <span>copy@copylee.cn</span></a>
+        <a href="mailto:support@copylee.cn">产品支持与反馈 <span>support@copylee.cn</span></a>
+      </div>
       <SocialLinks :socials="site.socials ?? []" />
 
       <div class="legal">
@@ -111,6 +115,25 @@ const year = new Date().getFullYear()
 
 .top:hover span {
   transform: translateY(-3px);
+}
+
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  padding-bottom: 24px;
+  color: var(--muted);
+}
+
+.contact-links span {
+  margin-left: 6px;
+  color: var(--text);
+}
+
+.contact-links a:hover span,
+.contact-links a:focus-visible span {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .legal {

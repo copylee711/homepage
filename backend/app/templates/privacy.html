@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "macros.html" import chars, grid %}
-{%- set contact = (site.socials | selectattr("platform", "equalto", "email") | first) -%}
 {% block content %}
 <div class="page-heading">{{ grid() }}<div class="container page-heading-content">
 <p class="label reading-rise">Legal</p><h1 class="page-title" aria-label="Privacy">{{ chars("Privacy") }}</h1>
@@ -56,6 +55,6 @@
 <p>本政策可能随网站功能调整而更新，更新后会在本页公布并修改生效日期。重大变更将在网站显著位置提示。</p>
 
 <h2>联系我们</h2>
-<p>{% if contact %}邮箱：<a href="{{ contact.url }}">{{ contact.url | replace("mailto:", "") }}</a>{% else %}可通过页脚的 <a href="https://github.com/{{ site.github }}" target="_blank" rel="noopener">GitHub</a> 与我们联系。{% endif %}我们会在十五个工作日内答复。</p>
+<p>如有隐私或个人信息相关问题，请发邮件至 <a href="mailto:support@copylee.cn">support@copylee.cn</a>。我们会在十五个工作日内答复。</p>
 </article></div>
 {% endblock %}
