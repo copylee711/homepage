@@ -67,7 +67,7 @@ async function submit() {
     <form role="dialog" aria-modal="true" aria-labelledby="db-title" @submit.prevent="submit">
       <button class="close" aria-label="关闭" type="button" :disabled="busy" @click="emit('finish', false)">×</button>
       <h2 id="db-title">{{ settlement ? '本局成绩上榜' : '全站排行榜' }}</h2>
-      <p>{{ settlement ? '登录或注册后自动提交本局成绩，保留个人最佳。' : '已有主站账号可直接登录，之后每局自动上榜。' }}</p>
+      <p>{{ settlement ? '登录或注册后自动提交本局成绩，保留个人最佳。' : '登录后自动上榜，物资和基地强化随账号同步。' }}</p>
       <fieldset :disabled="busy || sending">
         <div class="tabs">
           <button type="button" :aria-pressed="!register" @click="switchMode(false)">登录</button>

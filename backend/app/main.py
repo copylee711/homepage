@@ -29,6 +29,7 @@ from . import (
     accounts,
     agent_sso,
     audit,
+    deadbreak,
     feedback,
     games,
     github_oauth,
@@ -585,6 +586,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except HTTPException:
             user = None
         return games.leaderboard(session, game, user)
+
+    @app.post("/api/deadbreak/heybox")
+    def heybox_sync(body: deadbreak.Exchange, request: Request, session: Session = Depends(database)):
+        return deadbreak.sync(session, request, body)
+
+    @app.get("/api/account/deadbreak/save")
+    def game_save(request: Request, session: Session = Depends(database)):
+        user, _ = current_user(request, session)
+        return deadbreak.read_save(session, user.id)
+
+    @app.put("/api/account/deadbreak/save")
+    def update_game_save(body: deadbreak.SaveWrite, request: Request,
+                         session: Session = Depends(database)):
+        user, _ = current_user(request, session, write=True)
+        return deadbreak.write_save(session, user.id, body)
 
     @app.get("/api/account/games")
     def account_games(request: Request, session: Session = Depends(database)):

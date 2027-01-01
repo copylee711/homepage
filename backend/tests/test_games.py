@@ -149,3 +149,46 @@ def test_deadbreak_modes_and_midnight(site, monkeypatch):  # noqa: F811
     assert post(games.DAILY, 500, day).status_code == 422
     assert post(games.DAILY, 10, day + 1).json() == {"best": 10, "plays": 1, "improved": True}
     assert board(client, "deadbreak")["me"]["best"] == 200
+
+
+def test_deadbreak_save_is_private_and_conditional(site):  # noqa: F811
+    client, _, _, sent = site
+    path = "/api/account/deadbreak/save"
+    assert client.get(path).status_code == 401
+    headers = signup(client, sent)
+    body = {"revision": 0, "progress": {"v": 1, "runs": 4, "coins": 82, "upgrades": {"a": 6}}}
+    assert client.put(path, json=body, headers={"Origin": ORIGIN}).status_code == 403
+    assert client.put(path, json=body, headers=headers).json() == {"revision": 1}
+    assert client.put(path, json=body, headers=headers).status_code == 409
+    body["revision"] = 1
+    assert client.get(path).json() == body
+    assert client.put(path, json=body, headers=headers).json() == {"revision": 2}
+    assert client.put(path, json=body, headers=headers).status_code == 409
+    signup(client, sent, "other@163.com")
+    assert client.get(path).json() == {"revision": 0, "progress": None}
+
+
+def test_heybox_personal_best(site, monkeypatch):  # noqa: F811
+    from app import deadbreak, games
+
+    client, _, _, sent = site
+    headers = signup(client, sent)
+    submit(client, headers, "deadbreak", 200)
+    path = "/api/deadbreak/heybox"
+    monkeypatch.setattr(deadbreak, "exchange", lambda *_: ("test-player", ""))
+    entry = {"game": "deadbreak", "score": 400, "floor": 4}
+    data = {"code": "one-time", "player": "wrong", "scores": [entry]}
+    assert client.post(path, json=data).status_code == 403
+    data["player"] = "test-player"
+    assert client.post(path, json=data).status_code == 200
+    entry["score"] = 100
+    assert client.post(path, json=data).status_code == 200
+    result = board(client, "deadbreak")
+    assert [r["best"] for r in result["items"]] == [400, 200]
+    assert result["me"]["rank"] == 2 and result["items"][1]["me"]
+    assert "test-player" not in str(result)
+    entry["game"] = games.DAILY
+    assert client.post(path, json=data).status_code == 422
+    entry["day"] = games.daily_window(games.timestamp())[0]
+    assert client.post(path, json=data).status_code == 200
+    assert board(client, games.DAILY)["items"][0]["best"] == 100

@@ -573,3 +573,10 @@ class Message(SQLModel, table=True):
     updated_at: float = Field(index=True)
     read_at: float | None = None
     revoked: bool = False
+
+
+class DeadbreakSave(SQLModel, table=True):
+    __tablename__ = "deadbreak_save"
+    user_id: str = Field(primary_key=True)
+    revision: int
+    progress: dict = Field(sa_column=Column(JSON, nullable=False))

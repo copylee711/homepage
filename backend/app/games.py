@@ -88,17 +88,21 @@ def order(game: str):
 
 def leaderboard(session: Session, game: str, user: User | None) -> dict:
     require_game(game)
-    eligible = [GameScore.game == game, GameScore.best > 0, User.disabled.is_(False)]
+    visible = User.disabled.is_(False)
+    if game in DEADBREAK:
+        visible = or_(visible, GameScore.user_id.startswith("hb:"))
+    eligible = [GameScore.game == game, GameScore.best > 0, visible]
     if game == DAILY:
         _, start = daily_window(timestamp())
         eligible.append(GameScore.best_at >= start)
     rows = session.exec(
-        select(GameScore, User).join(User, User.id == GameScore.user_id)
+        select(GameScore, User).outerjoin(User, User.id == GameScore.user_id)
         .where(*eligible)
         .order_by(*order(game), GameScore.user_id).limit(LEADERBOARD_SIZE)
     ).all()
     board = [
-        {"rank": index, "name": owner.name, "avatar": owner.avatar, "best": score.best,
+        {"rank": index, "name": owner.name if owner else f"幸存者 {score.user_id[-6:]}",
+         "avatar": owner.avatar if owner else "", "best": score.best,
          "detail": score.detail}
         for index, (score, owner) in enumerate(rows, start=1)
     ]
@@ -116,7 +120,7 @@ def leaderboard(session: Session, game: str, user: User | None) -> dict:
             earlier = or_(GameScore.best_at < mine.best_at, and_(
                 GameScore.best_at == mine.best_at, GameScore.user_id < mine.user_id))
             better = or_(better, and_(GameScore.best == mine.best, earlier))
-        count = select(func.count()).select_from(GameScore).join(
+        count = select(func.count()).select_from(GameScore).outerjoin(
             User, User.id == GameScore.user_id
         ).where(*eligible, better)
         me = {"best": mine.best, "detail": mine.detail, "plays": mine.plays,
