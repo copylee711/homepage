@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { confirmDialog } from '../../composables/useConfirm'
 import { baseName, downloadUrl, driveApi, formatSize, isMobile, joinPath, parentPath, upload, viewportWidth, zipUrl } from '../../drive'
 import type { DriveEntry, DriveListing, UploadTask } from '../../drive'
+import OfficePreview, { type PreviewSheet } from './OfficePreview.vue'
 import DriveDialog from './DriveDialog.vue'
 import InfoDialog from './InfoDialog.vue'
 import PreviewDialog from './PreviewDialog.vue'
@@ -18,6 +19,7 @@ const initial = new URLSearchParams(location.search).get('path') || '/'
 const path = ref(initial)
 const listing = ref<DriveListing>()
 const loading = ref(false), error = ref(''), notice = ref('')
+const officePreview = shallowRef<{ entry: DriveEntry; sheets: PreviewSheet[] }>()
 const selected = ref(new Set<string>())
 const filter = ref('')
 const sortKey = ref<'name' | 'size' | 'mtime'>('name'), sortDesc = ref(false)
@@ -138,8 +140,9 @@ async function activate(entry: DriveEntry) {
     loading.value = true
     error.value = ''
     try {
-      const { id } = await driveApi<{ id: string }>('/office', 'POST', { path: entry.path })
-      location.assign('/office/' + id)
+      const result = await driveApi<{ id: string } | { preview: PreviewSheet[] }>('/office', 'POST', { path: entry.path })
+      if ('preview' in result) officePreview.value = { entry, sheets: result.preview }
+      else location.assign('/office/' + result.id)
     } catch (err) { error.value = describe(err) }
     finally { loading.value = false }
     return
@@ -399,6 +402,7 @@ defineExpose({ reload: () => load(), open: (target: string) => load(target, true
       </nav>
     </Transition>
     <button v-if="isMobile && !selecting && !readOnly" class="m-fab" type="button" aria-label="上传或新建" @click="sheet = 'add'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+    <OfficePreview v-if="officePreview" v-bind="officePreview" @close="officePreview = undefined" />
     <DriveDialog v-if="sheet === 'add'" :title="`上传到「${title}」`" @close="sheet = null">
       <div class="m-tiles">
         <slot name="tiles" :path="path" :close="() => { sheet = null }" />

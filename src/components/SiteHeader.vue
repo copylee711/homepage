@@ -173,6 +173,7 @@ onBeforeUnmount(() => {
   height: var(--header-h);
   border-bottom: 1px solid transparent;
   transition:
+    transform .2s ease,
     background-color 0.4s ease,
     border-color 0.22s ease;
 }

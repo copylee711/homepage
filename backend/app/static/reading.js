@@ -24,11 +24,14 @@ export function mountReading(signal) {
   const progress = document.querySelector('.reading-progress span');
   const floatTop = document.querySelector('.float-top');
   const article = document.querySelector('.article-body');
+  const marker = article?.querySelector('.prose > p:first-child');
+  if (marker && !marker.children.length && /^\[toc\]$/i.test(marker.textContent.trim())) marker.remove();
   let frame = 0;
   const onScroll = () => {
     frame = 0;
     floatTop?.classList.toggle('shown', scrollY > innerHeight * .8);
     if (!progress || !article) return;
+    document.documentElement.classList.toggle('reading-scrolled', scrollY > 48);
     const rect = article.getBoundingClientRect();
     const total = rect.height - innerHeight * .6;
     const ratio = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
@@ -37,6 +40,7 @@ export function mountReading(signal) {
   addEventListener('scroll', () => { frame ||= requestAnimationFrame(onScroll); }, { passive: true, signal });
   addEventListener('resize', onScroll, { passive: true, signal });
   signal.addEventListener('abort', () => {
+    document.documentElement.classList.remove('reading-scrolled');
     revealed.disconnect();
     cancelAnimationFrame(frame);
   }, { once: true });

@@ -14,7 +14,7 @@ const props = defineProps<{ path: string }>()
 const emit = defineEmits<{ close: []; notify: [text: string] }>()
 const info = ref<DriveInfo>()
 const error = ref('')
-const kindNames = { folder: '文件夹', image: '图片', video: '视频', audio: '音频', pdf: 'PDF 文档', text: '文本', archive: '压缩包或安装包', doc: '办公文档', file: '文件' } as const
+const kindNames = { folder: '文件夹', image: '图片', video: '视频', audio: '音频', pdf: 'PDF 文档', text: '文本', archive: '压缩包或安装包', sheet: '电子表格', slides: '演示文稿', doc: '办公文档', file: '文件' } as const
 const kind = computed(() => info.value ? kindOf(info.value.name, info.value.dir) : 'file')
 const type = computed(() => {
   if (!info.value) return ''

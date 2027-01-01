@@ -31,7 +31,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.backdrop { position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:20px; background:rgba(12,13,16,.45); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); animation:fade .2s ease; }
+.backdrop { grid-template-columns:minmax(0,1fr); position:fixed; inset:0; z-index:60; display:grid; place-items:center; padding:20px; background:rgba(12,13,16,.45); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); animation:fade .2s ease; }
 .dialog { width:min(440px,100%); max-height:calc(100vh - 40px); overflow:auto; padding:26px 28px 28px; border:1px solid var(--line); border-radius:var(--radius); background:var(--bg); box-shadow:0 30px 60px -20px rgba(0,0,0,.35); animation:rise .3s var(--ease); outline:none; }
 .dialog.wide { width:min(920px,100%); }
 header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:6px; }

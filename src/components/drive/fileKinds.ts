@@ -1,5 +1,5 @@
 /** 按扩展名判断文件类型：决定图标与能否在线预览。 */
-export type FileKind = 'folder' | 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'archive' | 'doc' | 'file'
+export type FileKind = 'folder' | 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'archive' | 'sheet' | 'slides' | 'doc' | 'file'
 
 const groups: Record<Exclude<FileKind, 'folder' | 'file'>, string[]> = {
   image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'ico'],
@@ -8,7 +8,9 @@ const groups: Record<Exclude<FileKind, 'folder' | 'file'>, string[]> = {
   pdf: ['pdf'],
   text: ['txt', 'md', 'markdown', 'log', 'csv', 'json', 'yaml', 'yml', 'toml', 'ini', 'conf', 'xml', 'html', 'css', 'js', 'ts', 'vue', 'py', 'go', 'rs', 'java', 'c', 'h', 'cpp', 'sh', 'bat', 'ps1', 'sql', 'tex', 'bib', 'prop'],
   archive: ['zip', 'rar', '7z', 'tar', 'gz', 'tgz', 'bz2', 'xz', 'apk', 'exe', 'msi', 'dmg', 'iso'],
-  doc: ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'epub'],
+  sheet: ['xls', 'xlsx', 'ods'],
+  slides: ['ppt', 'pptx', 'odp'],
+  doc: ['doc', 'docx', 'odt', 'rtf', 'epub'],
 }
 
 export function kindOf(name: string, dir = false): FileKind {
@@ -27,6 +29,8 @@ export const kindIcons: Record<FileKind, string> = {
   pdf: 'M6 3h9l4 4v14H6Zm9 0v4h4M9 13h6m-6 4h4',
   text: 'M6 3h9l4 4v14H6Zm9 0v4h4M9 11h6m-6 3h6m-6 3h3',
   archive: 'M5 4h14v16H5Zm6 0v2h2v2h-2v2h2v2h-2m0 2h2v3h-2Z',
+  sheet: 'M3 4h18v16H3ZM3 9h18M3 14h18M9 9v11M15 9v11',
+  slides: 'M3 4h18v13H3ZM12 17v4m-4 0h8M7 13v-3m5 3V7m5 6V9',
   doc: 'M6 3h9l4 4v14H6Zm9 0v4h4M9 12l1.5 5 1.5-4 1.5 4L15 12',
   file: 'M6 3h9l4 4v14H6Zm9 0v4h4',
 }
