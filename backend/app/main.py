@@ -587,6 +587,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             user = None
         return games.leaderboard(session, game, user)
 
+    @app.get("/api/deadbreak/{game}/web-scores")
+    def web_scores(game: str, session: Session = Depends(database)):
+        # 小黑盒客户端本地混排，排除已经同步过的小黑盒用户，避免重复。
+        if game not in games.DEADBREAK:
+            raise HTTPException(404, "游戏不存在")
+        rows = games.leaderboard(session, game, None, web_only=True)["items"]
+        return {"items": [{k: row[k] for k in ("name", "best", "detail")} for row in rows]}
+
     @app.post("/api/deadbreak/heybox")
     def heybox_sync(body: deadbreak.Exchange, request: Request, session: Session = Depends(database)):
         return deadbreak.sync(session, request, body)

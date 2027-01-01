@@ -86,10 +86,10 @@ def order(game: str):
     return [*keys, GameScore.best_at.asc()]
 
 
-def leaderboard(session: Session, game: str, user: User | None) -> dict:
+def leaderboard(session: Session, game: str, user: User | None, *, web_only: bool = False) -> dict:
     require_game(game)
     visible = User.disabled.is_(False)
-    if game in DEADBREAK:
+    if game in DEADBREAK and not web_only:
         visible = or_(visible, GameScore.user_id.startswith("hb:"))
     eligible = [GameScore.game == game, GameScore.best > 0, visible]
     if game == DAILY:

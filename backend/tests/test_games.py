@@ -187,6 +187,9 @@ def test_heybox_personal_best(site, monkeypatch):  # noqa: F811
     assert [r["best"] for r in result["items"]] == [400, 200]
     assert result["me"]["rank"] == 2 and result["items"][1]["me"]
     assert "test-player" not in str(result)
+    assert client.get("/api/deadbreak/deadbreak/web-scores").json() == {
+        "items": [{"name": "读者", "best": 200, "detail": 0}]}
+    assert client.get("/api/deadbreak/sheep/web-scores").status_code == 404
     entry["game"] = games.DAILY
     assert client.post(path, json=data).status_code == 422
     entry["day"] = games.daily_window(games.timestamp())[0]
