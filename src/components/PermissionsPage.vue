@@ -3,13 +3,12 @@ import { computed, ref } from 'vue'
 import { fetchJson } from '../content'
 import { vReveal } from '../composables/useReveal'
 import AdminStorage from './AdminStorage.vue'
-import IrisPermissions from './IrisPermissions.vue'
 import PageHeading from './PageHeading.vue'
-import IrisModels from './IrisModels.vue'
+import SiteModel from './SiteModel.vue'
 import QuotaDefaults from './QuotaDefaults.vue'
 import '../styles/admin-panel.css'
 
-const sections = [{ id: 'storage', label: '云盘与图床', short: '存储' }, { id: 'iris', label: 'Iris 执行与配额', short: 'Iris' }, { id: 'models', label: '共享模型', short: '模型' }, { id: 'defaults', label: '初始配额', short: '默认' }] as const
+const sections = [{ id: 'storage', label: '云盘与图床', short: '存储' }, { id: 'models', label: '站点模型', short: '模型' }, { id: 'defaults', label: '初始配额', short: '默认' }] as const
 type Section = typeof sections[number]['id']
 const requested = new URLSearchParams(location.search).get('section')
 const section = ref<Section>(sections.find(item => item.id === requested)?.id ?? 'storage')
@@ -36,7 +35,7 @@ async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> 
       method, credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': props.csrf },
       ...(data === undefined ? {} : { body: JSON.stringify(data) }),
-      signal: AbortSignal.timeout(path.endsWith('/iris/quota') && method === 'POST' ? 145000 : path.endsWith('/providers/test') || path.endsWith('/providers/models') ? 50000 : 20000),
+      signal: AbortSignal.timeout(20000),
     })
   } catch (err) {
     if ((err as { status?: number }).status === 401) {
@@ -53,7 +52,7 @@ async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> 
 <template>
   <PageHeading title="Permissions" label="Administrator workspace">
     全站权限控制台
-    <span>为站点账户开通云盘与图床，管理 Iris 执行授权、共享模型与沙箱资源。</span>
+    <span>为站点账户开通云盘与图床，管理 账户 Bot 的站点模型和使用额度。</span>
   </PageHeading>
   <div class="container permissions-content">
     <div class="console" v-reveal>
@@ -73,9 +72,7 @@ async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> 
       <p v-else-if="notice" class="console-note" role="status">{{ notice }}</p>
       <Transition name="panel" appear><AdminStorage v-if="visited.has('storage')" v-show="section === 'storage'" :api="api" :query="search" :defaults="storageDefaults"
         @notify="notify" @fail="fail" /></Transition>
-      <Transition name="panel" appear><IrisPermissions v-if="visited.has('iris')" v-show="section === 'iris'" :api="api" :query="search"
-        @notify="notify" @fail="fail" /></Transition>
-      <Transition name="panel" appear><IrisModels v-if="visited.has('models')" v-show="section === 'models'" :api="api" /></Transition>
+      <Transition name="panel" appear><SiteModel v-if="visited.has('models')" v-show="section === 'models'" :api="api" /></Transition>
       <Transition name="panel" appear><QuotaDefaults v-if="visited.has('defaults')" v-show="section === 'defaults'" :api="api" @storage-saved="storageDefaults = $event" /></Transition>
     </div>
   </div>

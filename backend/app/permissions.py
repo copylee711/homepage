@@ -1,12 +1,12 @@
 """Site administrator access to Iris execution grants and sandbox quotas."""
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, StrictFloat, StrictInt
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session
 
-from . import agent_sso, audit, storage
+from . import account_bot, agent_sso, audit, storage
 from .auth import current_session
 from .models import Content, User
 from .schemas import StorageQuotaWrite
@@ -226,4 +226,19 @@ def save_model_quota(body: ModelQuotaChange, request: Request,
     }, timeout=15)
     audit.record("admin.iris_model_quota_user", request, user=admin.user_id, target=body.user_id,
                  ok=True, daily_requests=body.daily_requests, daily_tokens=body.daily_tokens)
+    return result
+
+
+@router.get("/bot")
+def bot_settings(request: Request, response: Response, session: Session = Depends(agent_sso.database)):
+    current_session(request,session)
+    response.headers["Cache-Control"]="no-store"
+    return account_bot.policy(request)
+
+
+@router.put("/bot")
+def update_bot_settings(body: dict, request: Request, session: Session = Depends(agent_sso.database)):
+    admin=current_session(request,session,write=True)
+    result=account_bot.policy(request,body)
+    audit.record("admin.bot_settings",request,user=admin.user_id,ok=True,enabled=result["enabled"])
     return result

@@ -48,7 +48,6 @@ const groups = computed<Group[]>(() => {
       { label: 'Messages', href: '/messages', hint: unreadHint.value || '好友与私信', current: path.value === '/messages', dot: unreadCount.value > 0 },
     ]
     if (features.value.drive && headerSite.value) workspace.push({ label: 'Cloud', href: headerSite.value.cloud, hint: '个人云盘', external: true })
-    if (features.value.iris) workspace.push({ label: 'Iris', href: features.value.iris, hint: 'AI 工作区', external: true })
     if (features.value.admin) workspace.push({ label: 'Permissions', href: '/permissions', hint: '权限控制台', current: path.value === '/permissions' })
     result.push({ id: 'workspace', label: 'Workspace', items: workspace })
   }

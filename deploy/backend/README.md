@@ -72,8 +72,8 @@ Actions 的 Deploy backend：测试 → 上传全新 release → uv frozen 同�
 
 ## 账户 Bot 与 Office
 
-账户助手独立于 Office 挂载开关。通过仅 root 可读、由 systemd 加载的独立环境文件提供 COPYLEE_BOT_MASTER（Fernet 密钥，生成一次后存放于数据库备份之外并单独备份）。没有此配置时账户助手返回 503。更换主密钥前要迁移密文，不能直接覆盖旧密钥。账户注销触发删除助手配置。个人密钥、偏好和手工记忆作为一个账户记录加密保存，不写入 Office 文档、日志或前端存储。
+账户助手独立于 Office 挂载开关。通过仅 root 可读、由 systemd 加载的独立环境文件提供 COPYLEE_BOT_MASTER（Fernet 密钥，生成一次后存放于数据库备份之外并单独备份）。没有此配置时账户助手返回 503。更换主密钥前要迁移密文，不能直接覆盖旧密钥。账户注销触发删除助手配置。个人密钥、头像、偏好、自动和手动记忆及最近 16 轮普通问答作为一个账户记录加密保存，不写入 Office 文档、日志或前端存储。
 
-公共服务可选。配置 COPYLEE_BOT_PROVIDER（deepseek 或 openai）、COPYLEE_BOT_MODEL、COPYLEE_BOT_SITE_KEY 和 COPYLEE_BOT_DAILY（每账户每日成功次数）后重启主站服务。不配置公共密钥或额度时仅提供个人密钥模式。由服务端限定模型地址，站点密钥不返回给用户。上线复测未登录 /api/account/bot 返回 401，检查 /account?tab=bot 的保存、重载、移除密钥和模型调用。勿在提交或验收截图中展示真实密钥。
+公共服务可选。优先在 /permissions?section=models 通过二次管理员认证，配置服务、模型、密钥、启用状态、每分钟次数和每日默认及单独额度。保存后立即生效，密钥不回显。加密配置写入 bot_policy，按账户 ID 分配例外。关闭时保留设置，替换提供商需重新输入密钥。首次保存前可配置 COPYLEE_BOT_PROVIDER（deepseek 或 openai）、COPYLEE_BOT_MODEL、COPYLEE_BOT_SITE_KEY 和 COPYLEE_BOT_DAILY（每账户每日成功次数）后重启主站服务。不配置公共密钥或额度时仅提供个人密钥模式。由服务端限定模型地址，站点密钥不返回给用户。上线复测未登录 /api/account/bot 返回 401，检查 /account?tab=bot 的保存、重载、移除密钥和模型调用。勿在提交或验收截图中展示真实密钥。
 
 Office 与主站共用单进程后端。Office 发布目录包括经过验证的 office 包、dist 与同版本源码包。将发布目录和相应锁文件安装的独立依赖目录加到主站 PYTHONPATH，启用 COPYLEE_CORE_OFFICE=true。云盘子域代理 /office/* 和 /office-static/* 以及 /api/*，主域页面重定向到云盘。发布前备份 content.db、静态入口、服务与 Caddy 配置和前一版本软链接。失败时切回两处软链接、入口和配置并重启服务，保留上线后的业务写入，不用旧库直接覆盖。发布后核验健康检查、匿名拒绝、WebSocket 和资源哈希。

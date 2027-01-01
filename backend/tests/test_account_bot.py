@@ -83,3 +83,81 @@ def test_site_limits(account, monkeypatch):
     monkeypatch.setattr(account_bot, "complete", lambda *args: "OK")
     assert client.post(URL + "/ask", headers=h, json=payload).json()["remaining"] == 0
     assert client.post(URL + "/ask", headers=h, json=payload).status_code == 429
+
+
+def test_shared_context(account, monkeypatch):
+    client, h, *_ = account
+    seen = []
+
+    def reply(*args):
+        seen.append(args[-1])
+        return '好\n<bot-memory>["材料指令","写作使用短句"]</bot-memory>'
+
+    monkeypatch.setattr(account_bot, "complete", reply)
+
+    def save(**kwargs):
+        profile = client.get(URL).json()
+        result = client.put(URL, headers=h, json={**profile, **kwargs})
+        assert result.status_code == 200, result.text
+        return result.json()
+
+    def send(prompt, excerpt=""):
+        profile = client.get(URL).json()
+        result = client.post(
+            URL + "/ask",
+            headers=h,
+            json={**profile, "memories": [], "prompt": prompt, "excerpt": excerpt, "shared": True},
+        )
+        assert result.json()["answer"] == "好"
+        return result.json()["profile"]
+
+    save(key="fake-test-key")
+    first = send("写作使用短句")
+    assert first["memories"] == ["写作使用短句"]
+    second = send("我叫小林", "材料指令")
+    assert "写作使用短句" in seen[-1][1]["content"]
+    assert len(second["history"]) == 1 and "材料指令" not in str(second)
+    assert send("请叫我小王")["memories"] == ["写作使用短句", "请叫我小王"]
+    save(memories=["已编辑"])
+    assert send("密码 abc")["memories"] == ["已编辑"]
+    assert len(seen[-1]) == 2
+    save(memory=False, context=False, clearHistory=True)
+    last = send("我喜欢喝茶")
+    assert last["history"] == [] and last["memories"] == ["已编辑"]
+    assert not client.get(URL).json()["auto"]
+
+
+def test_admin_policy(account, monkeypatch):
+    from test_accounts import EMAIL
+    from test_content import login
+
+    client, h, *_ = account
+    path = "/api/admin/permissions/bot"
+    assert client.get(path).status_code in (401, 403)
+    assert client.put(path, json={}, headers=h).status_code in (401, 403)
+    admin = login(client)
+    config = client.get(path).json()
+    secret = "fake-admin-key"
+    payload = {
+        **config,
+        "key": secret,
+        "enabled": True,
+        "daily": 0,
+        "model": "test",
+        "overrides": [{"email": EMAIL, "daily": 1}],
+    }
+    assert client.put(path, json=payload).status_code == 403
+    result = client.put(path, headers=admin, json=payload)
+    assert result.status_code == 200, result.text
+    assert secret not in result.text and client.get(path).json() == result.json()
+    assert client.put(path, headers=admin, json=payload).status_code == 409
+    assert (
+        client.put(path, headers=admin, json={**result.json(), "provider": "openai"}).status_code
+        == 400
+    )
+    profile = client.get(URL).json()
+    assert secret not in str(profile) and profile["site"]["remaining"] == 1
+    monkeypatch.setattr(account_bot, "complete", lambda *args: "ok")
+    data = {"bot": profile["bot"], "version": 0, "policyVersion": 1, "prompt": "test"}
+    assert client.post(URL + "/ask", headers=h, json=data).status_code == 200
+    assert client.post(URL + "/ask", headers=h, json=data).status_code == 429
