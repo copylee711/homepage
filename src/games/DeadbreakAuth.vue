@@ -104,7 +104,11 @@ button:disabled { opacity:.65 }
 .tabs button { flex:1; transform:skewX(-8deg) }
 [aria-pressed=true] { box-shadow:inset 0 -3px #5ff5dc; color:#5ff5dc }
 input { background:#0d1618; border:1px solid #486069; font-size:16px; min-width:0; width:100% }
-input:focus { outline:2px solid #5ff5dc }
+input:not([type=checkbox]):focus {
+  outline:none; border-color:#577371; background:#101f22;
+  box-shadow:inset 0 -2px #5ff5dc; caret-color:#5ff5dc;
+}
+button:focus-visible, .agree input:focus-visible { outline:2px solid #ffb347; outline-offset:2px }
 .agree { display:flex; align-items:flex-start; gap:8px }
 .agree input { width:18px; height:18px; min-height:18px; padding:0; flex:none; accent-color:#ff7a1f }
 .error { color:#ff9984 }
