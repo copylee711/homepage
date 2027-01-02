@@ -125,6 +125,7 @@ class Note(SQLModel, table=True):
 
 class User(SQLModel, table=True):
     __tablename__ = "user"
+    dashboard: dict | None = Field(default=None, sa_column=Column(JSON))
     id: str = Field(primary_key=True)
     email: str = Field(unique=True, index=True)
     password_hash: str
@@ -163,6 +164,7 @@ class ZhihuIdentity(SQLModel, table=True):
 
 class UserSession(SQLModel, table=True):
     __tablename__ = "user_session"
+    browser: dict | None = Field(default=None, sa_column=Column(JSON))
     token_hash: str = Field(primary_key=True)
     user_id: str = Field(index=True)
     csrf: str

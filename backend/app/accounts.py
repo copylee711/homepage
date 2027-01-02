@@ -378,6 +378,8 @@ def reset_password(request, response, session, body) -> dict:
     if user is None or user.disabled:
         raise HTTPException(400, "验证码错误或已过期，请重新获取")
     second_factor(request, session, user, body.otp, (key,))
+    from .dashboard import clear_admin
+    clear_admin(session, user.id)
     user.password_hash = hash_password(body.password)
     session.exec(delete(UserSession).where(UserSession.user_id == user.id))
     session.exec(delete(SyncboardToken).where(SyncboardToken.user_id == user.id))
@@ -389,6 +391,8 @@ def reset_password(request, response, session, body) -> dict:
 def change_password(session, user: User, current: UserSession, body):
     if not verify_password(user.password_hash, body.current):
         raise HTTPException(403, "当前密码不正确")
+    from .dashboard import clear_admin
+    clear_admin(session, user.id)
     user.password_hash = hash_password(body.password)
     # 其他设备上的登录随之失效，当前设备保持登录。
     session.exec(delete(UserSession).where(UserSession.user_id == user.id,

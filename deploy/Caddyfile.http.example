@@ -28,7 +28,7 @@ http://copylee.cn, http://www.copylee.cn {
         rewrite * /index.html
         file_server
     }
-    @scut path /scut /scut/ /account /games /games/*
+    @scut path /dashboard /dashboard/ /scut /scut/ /account /games /games/*
     handle @scut {
         root * /var/www/copylee
         header Cache-Control no-cache

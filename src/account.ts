@@ -13,6 +13,18 @@ export interface AccountEntry { kind: 'note' | 'post'; slug: string; title: stri
 export const account = ref<AccountUser | null>(null)
 export const accountChecked = ref(false)
 export const features = ref<AccountFeatures>({ drive: false, images: false, admin: false, terms: false })
+export interface WorkspacePrefs { enabled?: boolean; apps?: string[]; tools?: string[]; stars?: string[] }
+export const dashboard = ref<WorkspacePrefs>({})
+export const saving = ref(false)
+export async function saveDashboard(patch: WorkspacePrefs) {
+  if (saving.value) throw new Error('正在保存，请稍后重试')
+  const id = account.value?.id
+  saving.value = true
+  try {
+    const data = await accountApi<WorkspacePrefs>('/dashboard', 'PATCH', patch)
+    if (account.value?.id === id) dashboard.value = data
+  } finally { saving.value = false }
+}
 let csrf = ''
 
 /** 访客账户接口；写操作自动附带 CSRF 令牌。 */
@@ -33,11 +45,12 @@ export async function accountApi<T>(path: string, method = 'GET', data?: unknown
 export const csrfToken = () => csrf
 
 function signedOut() {
-  account.value = null; csrf = ''
+  account.value = null; csrf = ''; dashboard.value = {}
   features.value = { drive: false, images: false, admin: false, terms: false }
 }
 
-export function signedIn(result: { user: AccountUser; csrf: string; features?: AccountFeatures }) {
+export function signedIn(result: { user: AccountUser; csrf: string; features?: AccountFeatures; dashboard?: WorkspacePrefs }) {
+  dashboard.value = result.dashboard ?? {}
   account.value = result.user
   csrf = result.csrf
   if (result.features) features.value = result.features

@@ -90,7 +90,7 @@ copylee.cn {
         rewrite * /index.html
         file_server
     }
-    @scut path /scut /scut/ /account /games /games/* /docs /docs/ /teams /teams/ /messages /messages/
+    @scut path /dashboard /dashboard/ /scut /scut/ /account /games /games/* /docs /docs/ /teams /teams/ /messages /messages/
     handle @scut {
         root * /var/www/copylee
         header Cache-Control no-cache

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import FileIcon from '../FileIcon.vue'
 import { computed, ref, watch } from 'vue'
 import type { TreeItem } from '../../teams'
-import { kindIcons, kindOf } from '../drive/fileKinds'
+import { kindOf } from '../drive/fileKinds'
 
 /**
  * 团队文件树：文件夹、文件与文档混排（文件夹在前），展开状态记在本页。
@@ -10,7 +11,6 @@ import { kindIcons, kindOf } from '../drive/fileKinds'
 const props = defineProps<{ items: TreeItem[]; name: string; current?: string; activeDoc?: string }>()
 const emit = defineEmits<{ select: [item: TreeItem | null] }>()
 
-const DOC_ICON = 'M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5ZM14 3.5V8h4M10 12h5M10 15.5h5'
 const open = ref(new Set<string>())
 
 const children = computed(() => {
@@ -61,20 +61,19 @@ function choose(item: TreeItem) {
   if (item.dir && !open.value.has(item.path)) toggle(item)
   emit('select', item)
 }
-const icon = (item: TreeItem) => item.doc ? DOC_ICON : kindIcons[kindOf(item.name, item.dir)]
 const label = (item: TreeItem) => item.doc ? item.name.replace(/\.md$/i, '') : item.name
 </script>
 
 <template>
   <nav class="tree" aria-label="团队文件">
     <button type="button" class="tree-row root" :class="{ on: current === '/' && !activeDoc }" @click="emit('select', null)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons.folder" /></svg><span>{{ name }}</span>
+      <FileIcon kind="folder" /><span>{{ name }}</span>
     </button>
     <div v-for="{ item, depth } in rows" :key="item.path" class="tree-row" :class="{ on: item.doc ? item.doc === activeDoc : item.dir && item.path === current, doc: !!item.doc }" :style="{ paddingLeft: `${8 + depth * 14}px` }">
       <button v-if="item.dir" type="button" class="twisty" :aria-label="open.has(item.path) ? '收起' : '展开'" :aria-expanded="open.has(item.path)" @click="toggle(item)"><svg viewBox="0 0 24 24" aria-hidden="true" :class="{ open: open.has(item.path) }"><path d="m9 6 6 6-6 6" /></svg></button>
       <span v-else class="twisty" />
       <button type="button" class="node" :title="item.path" @click="choose(item)">
-        <svg viewBox="0 0 24 24" aria-hidden="true" :class="kindOf(item.name, item.dir)"><path :d="icon(item)" /></svg><span>{{ label(item) }}</span>
+        <FileIcon :kind="item.doc ? 'doc' : kindOf(item.name, item.dir)" /><span>{{ label(item) }}</span>
       </button>
     </div>
     <p v-if="!items.length" class="empty">还没有文件</p>

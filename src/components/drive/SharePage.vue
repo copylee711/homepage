@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FileIcon from '../FileIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { fetchJson } from '../../content'
 import { formatSize, formatTime, query, viewportWidth } from '../../drive'
@@ -6,7 +7,7 @@ import type { DriveEntry } from '../../drive'
 import '../../styles/drive.css'
 import DriveTopBar from './DriveTopBar.vue'
 import PreviewDialog from './PreviewDialog.vue'
-import { kindIcons, kindOf, middleTrim, previewable } from './fileKinds'
+import { kindOf, middleTrim, previewable } from './fileKinds'
 
 type Info = { id: string; name: string; mode: 'read' | 'upload'; expires_at: number; needs_password: boolean; unlocked: boolean; single_dir?: boolean }
 const shareId = location.pathname.split('/').filter(Boolean)[1] ?? ''
@@ -127,7 +128,7 @@ onMounted(async () => {
         <p v-if="error" class="d-note error" role="alert">{{ error }}</p>
         <ul class="list">
           <li v-for="item in items" :key="item.path">
-            <button type="button" class="name" @click="activate(item)"><svg class="icon" :class="kindOf(item.name, item.dir)" viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons[kindOf(item.name, item.dir)]" /></svg><span class="fname" :title="item.name">{{ middleTrim(item.name, nameBudget) }}</span></button>
+            <button type="button" class="name" @click="activate(item)"><FileIcon class="icon" :kind="kindOf(item.name, item.dir)" /><span class="fname" :title="item.name">{{ middleTrim(item.name, nameBudget) }}</span></button>
             <span class="size">{{ item.dir ? '—' : formatSize(item.size) }}</span>
             <a v-if="!item.dir" class="d-btn" :href="fileUrl(item.path)">下载</a><span v-else />
           </li>

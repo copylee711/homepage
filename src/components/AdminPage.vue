@@ -35,6 +35,17 @@ function askOtp(target: 'login') {
 watch([otpFor, busy], ([target, working]) => { if (target && !working) nextTick(() => otpInput.value?.focus()) }, { flush: 'post' })
 function submitOtp() { return login() }
 const tab = ref<'profile' | 'portals' | 'repos' | 'posts' | 'notes' | 'storage' | 'accounts' | 'inbox'>('profile')
+const trust = ref(false), limited = ref(false), canTrust = ref(false)
+const requested = new URLSearchParams(location.search).get('tab')
+const restricted = (id: string) => !['posts', 'notes', 'inbox', 'storage'].includes(id)
+const trustQuery = () => trust.value && canTrust.value ? '?trust=1' : ''
+function selectTab(id: typeof tab.value) {
+  if (limited.value && restricted(id)) {
+    location.assign('/admin?tab=' + id)
+    return
+  }
+  tab.value = id
+}
 const unread = ref(0)
 // 侧栏导航：图标为 24×24 描边路径
 const navItems: { id: typeof tab.value; name: string; icon: string }[] = [
@@ -52,10 +63,11 @@ const canPasskey = computed(() => passkeyAvailable())
 async function keyLogin() { await action(async () => {
   const options = await api<{options:Record<string,any>;challenge_id:string}>('/api/auth/passkey/options','POST')
   const credential = await usePasskey(options.options)
-  const result = await api<{csrf:string}>('/api/auth/passkey/verify','POST',{challenge_id:options.challenge_id,credential}).catch(async err => {
+  const result = await api<{csrf:string}>('/api/auth/passkey/verify' + trustQuery(),'POST',{challenge_id:options.challenge_id,credential}).catch(async err => {
     if (err instanceof Error && err.message === UNKNOWN_PASSKEY) await forgetPasskey(options.options.rpId, credential.id)
     throw err
   })
+  limited.value = false
   csrf.value=result.csrf; password.value=''
   await loadAll()
 }) }
@@ -223,14 +235,18 @@ async function loadSettings() {
 async function listArticles() { articles.value = await api<ArticleItem[]>('/api/admin/posts') }
 async function login() { await action(async () => {
   let data: {csrf: string}
-  try { data = await api<{csrf: string}>('/api/auth/login', 'POST', {email: email.value, password: password.value, otp: otpFor.value ? otpCode.value : ''}) }
+  try { data = await api<{csrf: string}>('/api/auth/login' + trustQuery(), 'POST', {email: email.value, password: password.value, otp: otpFor.value ? otpCode.value : ''}) }
   catch (err) { if (needsOtp(err)) { askOtp('login'); return } throw err }
+  limited.value = false
   csrf.value = data.csrf; password.value = ''; otpFor.value = null; otpCode.value = ''
   await loadAll()
 }) }
 async function loadAll() {
   if (permissionsReturn) { location.replace(permissionsReturn); return }
-  await loadSettings(); await listArticles(); await loadNotes(); await loadAccounts()
+  const target = navItems.find(item => item.id === requested)?.id
+  tab.value = target ?? (limited.value ? 'inbox' : 'profile')
+  await loadSettings(); await listArticles(); await loadNotes()
+  if (!limited.value) await loadAccounts()
   unread.value = (await api<{unread: number}>('/api/admin/inbox?page=1')).unread
 }
 async function logout() { await action(async () => {
@@ -350,11 +366,13 @@ onMounted(async () => {
   lastDraft.value = JSON.stringify(draft.value)
   window.addEventListener('beforeunload', preventLeave)
   try {
-    // 已在前台登录时预填邮箱；进入后台仍需再次验证。
-    const account = await fetchJson<{user: {id: string; email: string}}>('/api/account/me', {credentials: 'same-origin'}).then(data => data.user, () => undefined)
+    // 长期信任只用于内容管理，敏感入口仍需短期会话。
+    const account = await fetchJson<{user: {id: string; email: string}; features: {admin: boolean}}>('/api/account/me', {credentials: 'same-origin'}).then(data => { canTrust.value = data.features.admin; return data.user }, () => undefined)
     email.value = account?.email ?? ''
-    const admin = await api<{csrf: string; user: {id: string}}>('/api/auth/me')
-    if (permissionsReturn && account?.id !== admin.user.id) return
+    const admin = await api<{csrf: string; limited: boolean; user: {id: string}}>('/api/auth/me')
+    if ((account || permissionsReturn) && account?.id !== admin.user.id) return
+    if (admin.limited && (permissionsReturn || (requested && restricted(requested)))) return
+    limited.value = admin.limited
     csrf.value = admin.csrf
     await loadAll()
   } catch(err) { if((err as {status?: number}).status !== 401) error.value = err instanceof Error ? err.message : '后台加载失败' }
@@ -372,7 +390,8 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', preventLeave)
     <Transition name="toast"><p v-if="message && !error" class="feedback success" role="status">{{ message }}<button class="toast-close" aria-label="关闭提示" @click="message = ''">×</button></p></Transition>
     <main v-if="loading" class="login-panel"><p>正在加载后台…</p></main>
     <main v-else-if="!csrf" class="login-panel">
-      <p class="eyebrow">Your personal space</p><h1>欢迎回来。</h1><p class="subtle">{{ permissionsReturn ? '验证管理员身份后将返回权限控制台。' : '使用你的站点账户登录后台；即使已在前台登录，这里也需要再次验证。' }}</p>
+      <p class="eyebrow">Your personal space</p><h1>欢迎回来。</h1><p class="subtle">{{ permissionsReturn ? '验证管理员身份后将返回权限控制台。' : '请验证站点管理员身份。受信任浏览器可在主站登录期间直接管理文章、笔记、收件箱和图床。' }}</p>
+      <label v-if="canTrust" class="trust-option"><input v-model="trust" type="checkbox"> 信任此浏览器，日常内容管理免验证（至主站会话结束，最长 30 天）</label>
       <form @submit.prevent="login"><fieldset :disabled="busy"><label>邮箱<input v-model="email" type="email" autocomplete="username" required maxlength="254"></label>
         <label>密码<input v-model="password" type="password" autocomplete="current-password" required maxlength="200"></label>
         <button class="primary" type="submit">{{ busy ? '正在登录…' : '登录后台' }}</button></fieldset></form>
@@ -384,7 +403,7 @@ runuser -u copylee -- .venv/bin/python -m app.cli set-admin --email you@example.
 runuser -u copylee -- .venv/bin/python -m app.cli reset-security --email you@example.com</pre></details>
     </main>
     <div v-else class="admin-layout">
-      <aside class="admin-nav"><p class="eyebrow">Workspace</p><button v-for="item in navItems" :key="item.id" :class="{selected:tab===item.id}" :aria-current="tab===item.id ? 'page' : undefined" @click="tab=item.id"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="item.icon" /></svg>{{ item.name }}<span v-if="item.id==='inbox' && unread" class="nav-badge">{{ unread > 99 ? '99+' : unread }}</span></button><p class="nav-note">内容保存后即可更新。<br>页面样式仍由代码管理。</p></aside>
+      <aside class="admin-nav"><p class="eyebrow">Workspace</p><button v-for="item in navItems" :key="item.id" :class="{selected:tab===item.id}" :aria-current="tab===item.id ? 'page' : undefined" @click="selectTab(item.id)"><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="item.icon" /></svg>{{ item.name }}<span v-if="item.id==='inbox' && unread" class="nav-badge">{{ unread > 99 ? '99+' : unread }}</span></button><p class="nav-note">内容保存后即可更新。<br>页面样式仍由代码管理。</p></aside>
       <main class="admin-main"><fieldset :disabled="busy">
         <AdminInbox v-if="tab==='inbox'" :api="api" @unread="value => unread = value" @notify="text => message = text" @fail="text => error = text" />
         <template v-if="['profile', 'portals', 'repos'].includes(tab) && settings">
@@ -559,6 +578,8 @@ runuser -u copylee -- .venv/bin/python -m app.cli reset-security --email you@exa
 </template>
 
 <style scoped>
+.login-panel .trust-option { display:flex; align-items:center; gap:8px; font-size:13px; margin:14px 0; }
+.login-panel .trust-option input { width:16px; height:16px; flex:none; }
 .admin-shell { --field-line:color-mix(in srgb,var(--line-strong) 55%,transparent); min-height:100vh; background:radial-gradient(1200px 500px at 85% -10%,var(--bg-tint),transparent 70%),var(--bg); }
 .passkey-login { margin-top:16px; width:100%; }
 .nav-badge { margin-left:auto; min-width:20px; padding:1px 6px; border-radius:999px; background:var(--accent); color:#fff; font:600 11px/18px var(--font-mono); text-align:center; }

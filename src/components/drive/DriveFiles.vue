@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FileIcon from '../FileIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { confirmDialog } from '../../composables/useConfirm'
 import { baseName, downloadUrl, driveApi, formatSize, isMobile, joinPath, parentPath, upload, viewportWidth, zipUrl } from '../../drive'
@@ -265,7 +266,13 @@ function beforeUnload(event: BeforeUnloadEvent) { if (activeTasks.value) { event
 watch(path, () => { searchOpen.value = false; void nextTick(() => { if (crumbsEl.value) crumbsEl.value.scrollLeft = crumbsEl.value.scrollWidth }) })
 watch(view, value => { try { localStorage.setItem('copylee-drive-view', value) } catch { /* 不支持存储时只在本次生效 */ } })
 onMounted(() => {
-  void load(initial)
+  const open = new URLSearchParams(location.search).get('open')
+  void load(initial).then(() => {
+    if (props.team || !open) return
+    const file = listing.value?.items.find(item => item.path === open && !item.dir)
+    if (file && (previewable(kindOf(file.name)) || (listing.value?.core_office && /\.(docx|xlsx|pptx)$/i.test(file.name)))) void activate(file)
+    else if (file) selected.value = new Set([file.path])
+  })
   addEventListener('popstate', onPop)
   addEventListener('beforeunload', beforeUnload)
 })
@@ -342,12 +349,12 @@ defineExpose({ reload: () => load(), open: (target: string) => load(target, true
       </div>
       <div v-if="path !== '/'" class="row" role="row" @dblclick="load(parentPath(path), true)">
         <span />
-        <button class="name" type="button" @click="load(parentPath(path), true)"><svg class="icon folder" viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons.folder" /></svg>..</button>
+        <button class="name" type="button" @click="load(parentPath(path), true)"><FileIcon class="icon" kind="folder" />..</button>
         <span /><span />
       </div>
       <div v-for="item in items" :key="item.path" class="row" :class="{ chosen: selected.has(item.path) }" role="row" @dblclick="activate(item)">
         <span><input type="checkbox" :checked="selected.has(item.path)" :aria-label="`选择 ${item.name}`" @click.stop="toggle(item, $event)"></span>
-        <button class="name" type="button" :title="item.name" @click="activate(item)"><svg class="icon" :class="kindOf(item.name, item.dir)" viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons[kindOf(item.name, item.dir)]" /></svg><span class="dname">{{ middleTrim(item.name, tableBudget) }}</span></button>
+        <button class="name" type="button" :title="item.name" @click="activate(item)"><FileIcon class="icon" :kind="kindOf(item.name, item.dir)" /><span class="dname">{{ middleTrim(item.name, tableBudget) }}</span></button>
         <span class="num">{{ item.dir ? '—' : formatSize(item.size) }}</span>
         <span class="time">{{ date(item.mtime) }}</span>
       </div>
@@ -355,7 +362,7 @@ defineExpose({ reload: () => load(), open: (target: string) => load(target, true
     <ul v-else-if="view === 'list'" class="m-list" :aria-busy="loading">
       <li v-for="item in items" :key="item.path" :class="{ chosen: selected.has(item.path) }">
         <button class="m-row" type="button" @click="tap(item)" @pointerdown="pressStart(item)" @pointerup="pressEnd" @pointerleave="pressEnd" @pointercancel="pressEnd" @contextmenu.prevent>
-          <span class="m-thumb"><img v-if="kindOf(item.name, item.dir) === 'image' && item.size < 3 * 1024 * 1024" :src="downloadUrl(item.path, true)" alt="" loading="lazy"><svg v-else class="icon" :class="kindOf(item.name, item.dir)" viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons[kindOf(item.name, item.dir)]" /></svg></span>
+          <span class="m-thumb"><img v-if="kindOf(item.name, item.dir) === 'image' && item.size < 3 * 1024 * 1024" :src="downloadUrl(item.path, true)" alt="" loading="lazy"><FileIcon v-else class="icon" :kind="kindOf(item.name, item.dir)" /></span>
           <span class="m-info"><span class="m-name" :title="item.name">{{ middleTrim(item.name, nameBudget) }}</span><span class="m-meta">{{ item.mtime ? date(item.mtime) : item.dir ? '文件夹' : '' }}<template v-if="!item.dir"> · {{ formatSize(item.size) }}</template></span></span>
         </button>
         <button class="m-pick" type="button" role="checkbox" :aria-checked="selected.has(item.path)" :aria-label="`选择 ${item.name}`" @click="toggle(item)"><span /></button>
@@ -366,7 +373,7 @@ defineExpose({ reload: () => load(), open: (target: string) => load(target, true
         <input type="checkbox" :checked="selected.has(item.path)" :aria-label="`选择 ${item.name}`" @click.stop="toggle(item, $event)">
         <button type="button" :title="item.name" @click="isMobile ? tap(item) : activate(item)" @pointerdown="isMobile && pressStart(item)" @pointerup="pressEnd" @pointerleave="pressEnd" @pointercancel="pressEnd" @contextmenu="event => isMobile && event.preventDefault()">
           <img v-if="kindOf(item.name, item.dir) === 'image' && item.size < 8 * 1024 * 1024" :src="downloadUrl(item.path, true)" alt="" loading="lazy">
-          <svg v-else class="icon" :class="kindOf(item.name, item.dir)" viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons[kindOf(item.name, item.dir)]" /></svg>
+          <FileIcon v-else class="icon" :kind="kindOf(item.name, item.dir)" />
           <span class="fname"><span class="stem">{{ item.dir ? item.name : splitName(item.name)[0] }}</span><span v-if="!item.dir" class="ext">{{ splitName(item.name)[1] }}</span></span><small>{{ item.dir ? '文件夹' : formatSize(item.size) }}</small>
         </button>
       </li>

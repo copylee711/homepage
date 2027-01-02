@@ -12,6 +12,7 @@ import StorageSummary from './StorageSummary.vue'
 import StorageTerms from './StorageTerms.vue'
 import DriveDialog from './drive/DriveDialog.vue'
 import AccountBot from './AccountBot.vue'
+import WorkspaceSettings from './WorkspaceSettings.vue'
 import AccountSecurity from './AccountSecurity.vue'
 import SyncboardLink from './SyncboardLink.vue'
 import SyncboardDevices from './SyncboardDevices.vue'
@@ -386,6 +387,7 @@ onBeforeUnmount(() => { clearInterval(timer); clearTimeout(warmup); captchaLifet
             </p>
           </template>
           <div v-else class="settings">
+            <WorkspaceSettings />
             <form @submit.prevent="changePassword"><h3>修改密码</h3>
               <fieldset :disabled="busy"><label>当前密码<input v-model="currentPassword" type="password" autocomplete="current-password" required></label>
                 <label>新密码<input v-model="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>

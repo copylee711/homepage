@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import FileIcon from '../FileIcon.vue'
 import { onMounted, ref } from 'vue'
 import { baseName, driveApi, formatSize, parentPath } from '../../drive'
 import type { DriveEntry, DriveListing } from '../../drive'
 import DriveDialog from '../drive/DriveDialog.vue'
-import { kindIcons, kindOf } from '../drive/fileKinds'
+import { kindOf } from '../drive/fileKinds'
 
 /** 从自己的云盘里选一个文件发给好友。 */
 const emit = defineEmits<{ close: []; pick: [entry: DriveEntry] }>()
@@ -41,7 +42,7 @@ onMounted(() => open('/'))
     <ul v-else class="entries">
       <li v-for="entry in items" :key="entry.path">
         <button type="button" @click="choose(entry)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons[kindOf(entry.name, entry.dir)]" /></svg>
+          <FileIcon :kind="kindOf(entry.name, entry.dir)" />
           <span class="name">{{ entry.name }}</span>
           <small>{{ entry.dir ? '打开' : formatSize(entry.size) }}</small>
         </button>

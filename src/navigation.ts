@@ -12,7 +12,7 @@ export const views = {
 const readingPath = /^\/(?:(?:posts|notes)(?:\/[^/]+)?|privacy)\/?$/
 function supported(url: URL) {
   return url.origin === location.origin && !location.hostname.startsWith('cloud.') &&
-    (readingPath.test(url.pathname) || /^\/(?:scut|account|docs|teams|messages|games(?:\/(?:sheep|watermelon|dungeon))?)?\/?$/.test(url.pathname))
+    (readingPath.test(url.pathname) || /^\/(?:dashboard|scut|account|docs|teams|messages|games(?:\/(?:sheep|watermelon|dungeon))?)?\/?$/.test(url.pathname))
 }
 
 const metadata = 'meta[name="description"],meta[property^="og:"],link[rel="canonical"],script[type="application/ld+json"]'
@@ -57,7 +57,7 @@ function updateHead({ url, reading }: Route) {
     document.head.append(...reading.head)
     document.title = reading.title
   } else {
-    const labels: Record<string, string> = { account: 'Account', scut: 'SCUT', games: 'Games', teams: '团队', docs: '文档', messages: '私信' }
+    const labels: Record<string, string> = { dashboard: '工作台', account: 'Account', scut: 'SCUT', games: 'Games', teams: '团队', docs: '文档', messages: '私信' }
     const label = labels[url.pathname.split('/')[1]]
     document.title = (label ? label + ' · ' : '') + (site.value?.name ?? 'Copy Lee')
     const meta = document.createElement('meta')
@@ -113,7 +113,8 @@ export function startNavigation() {
     active = new AbortController()
     const { signal } = active
     const old = route.value.url
-    const same = old.pathname === url.pathname && old.search === url.search
+    const same = old.pathname === url.pathname && old.search === url.search &&
+      (url.pathname !== '/' || Boolean(old.hash) === Boolean(url.hash))
     navigating.value = !same
     try {
       const target = same ? undefined : await prepare(url, signal)

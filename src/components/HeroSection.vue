@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { account } from '../account'
 import { site } from '../content'
 import AppIcon from './AppIcon.vue'
 import HeroMark from './HeroMark.vue'
@@ -99,8 +100,8 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
         </p>
         <p class="intro rise" style="--i: 4">{{ site.intro }}</p>
         <div class="actions rise" style="--i: 5">
-          <a class="btn primary" href="/notes">
-            Explore Notes
+          <a class="btn primary" :href="account ? '/dashboard' : '/notes'">
+            {{ account ? 'Dashboard' : 'Explore Notes' }}
             <AppIcon class="arrow" name="arrow" />
           </a>
           <a class="btn" href="#projects">View Projects</a>

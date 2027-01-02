@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import FileIcon from '../FileIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { driveApi, formatSize, formatTime } from '../../drive'
 import DriveDialog from './DriveDialog.vue'
-import { kindIcons, kindOf, splitName } from './fileKinds'
+import { kindOf, splitName } from './fileKinds'
 
 interface DriveInfo {
   name: string; path: string; parent: string; dir: boolean; size: number; mtime: number; shares: number
@@ -37,7 +38,7 @@ async function copyPath() {
     <p v-if="error" class="d-note error" role="alert">{{ error }}</p>
     <div v-else-if="info" class="info">
       <div class="head">
-        <svg class="icon" :class="kind" viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons[kind]" /></svg>
+        <FileIcon class="icon" :kind="kind" />
         <strong>{{ info.name }}</strong>
       </div>
       <dl>

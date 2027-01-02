@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { contentStatus, fetchJson, ready, reloadContent, startContent } from './content'
+import { account, accountChecked, dashboard, loadAccount } from './account'
 import BootScreen from './components/BootScreen.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import HeroSection from './components/HeroSection.vue'
@@ -60,6 +61,17 @@ const isAccount = computed(() => path.value === '/account' || path.value === '/a
 const isDeadbreak = /^\/games\/deadbreak\/?$/.test(location.pathname)
 const Deadbreak = defineAsyncComponent(() => import('./games/Deadbreak.vue'))
 const isGames = computed(() => path.value === '/games' || path.value.startsWith('/games/'))
+const Dashboard = defineAsyncComponent(() => import('./components/Dashboard.vue'))
+const rootVisit = computed(() => !onCloud && !path.value && !route.value.url.hash && !route.value.url.search)
+const workspacePath = computed(() => !onCloud && ['/dashboard', '/docs', '/teams', '/messages'].includes(path.value))
+const checking = computed(() => !accountChecked.value && (workspacePath.value || rootVisit.value))
+const workspace = computed(() => !!account.value && (workspacePath.value || (rootVisit.value && dashboard.value.enabled !== false)))
+watch([accountChecked, path, account], () => {
+  if (accountChecked.value && path.value === '/dashboard' && !account.value) location.replace('/account?next=/dashboard')
+}, { immediate: true })
+watch([workspace, pageKey], () => {
+  if (workspace.value && !path.value) document.title = '工作台 · Copy Lee'
+}, { flush: 'post' })
 const showBoot = ref(false)
 let bootTimer: number | undefined
 let stop: (() => void) | undefined
@@ -78,6 +90,7 @@ onMounted(async () => {
       return
     }
   }
+  if (workspacePath.value || rootVisit.value) void loadAccount()
   stop = startContent()
   stopNavigation = startNavigation()
   if (!ready.value && !reading.value) bootTimer = window.setTimeout(() => { showBoot.value = true }, 180)
@@ -86,7 +99,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => { clearTimeout(bootTimer); stopNavigation?.(); stop?.(); stopScut?.() })
 
-watch(() => !onCloud && (isScut.value || path.value === ''), needed => {
+watch(() => !onCloud && !workspace.value && !checking.value && (isScut.value || path.value === ''), needed => {
   stopScut?.()
   stopScut = needed ? startScut() : undefined
 }, { immediate: true })
@@ -116,6 +129,12 @@ watch(ready, async value => {
     <SharePage v-else />
     <SiteFooter :class="{ 'drive-footer': isDrive }" />
   </template>
+  <Dashboard v-else-if="ready && workspace && account" :key="account.id" :user="account">
+    <component :is="route.view ?? DocsList" v-if="isDocs" :key="pageKey" />
+    <component :is="route.view ?? TeamsList" v-else-if="isTeams" :key="pageKey" />
+    <component :is="route.view ?? MessagesPage" v-else-if="isMessages" :key="pageKey" />
+  </Dashboard>
+  <template v-else-if="checking || path === '/dashboard'" />
   <template v-else-if="reading || (ready && (!isPermissions || permissionsCsrf))">
     <SiteHeader :reading-site="reading" />
     <div v-if="navigating" class="route-progress" role="progressbar" aria-label="正在打开页面" />
@@ -142,7 +161,7 @@ watch(ready, async value => {
       <SiteFooter />
     </template>
   </template>
-  <Transition name="boot"><BootScreen v-if="!reading && !ready && (showBoot || !!contentStatus.error)" /></Transition>
+  <Transition name="boot"><BootScreen v-if="!reading && (!ready || checking) && (showBoot || !!contentStatus.error)" /></Transition>
   <ConfirmDialog />
 </template>
 

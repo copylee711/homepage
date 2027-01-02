@@ -29,6 +29,7 @@ from . import (
     accounts,
     agent_sso,
     audit,
+    dashboard,
     deadbreak,
     feedback,
     games,
@@ -187,6 +188,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with Session(request.app.state.engine) as session:
             yield session
 
+    dashboard.register(app, database)
+
     def authorized(request: Request, session: Session = Depends(database)):
         current_session(request, session, request.method not in {"GET", "HEAD", "OPTIONS"})
         return session
@@ -308,12 +311,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             samesite="lax",
             path="/api",
         )
+        dashboard.remember(request, response, session, row)
         return {"csrf": row.csrf}
 
     @app.get("/api/auth/me")
     def me(request: Request, session: Session = Depends(database)):
         row = current_session(request, session)
-        return {"csrf": row.csrf, "user": profile(session.get(User, row.user_id))}
+        return {"csrf": row.csrf, "user": profile(session.get(User, row.user_id)),
+                "limited": not row.token_hash}
 
     @app.post("/api/auth/passkey/options")
     def key_login_options(request: Request, response: Response, session: Session = Depends(database)):
@@ -334,12 +339,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             token, row = issue_session(request, session, user.id)
         response.set_cookie(COOKIE, token, max_age=settings.session_hours * 3600,
                             httponly=True, secure=settings.secure_cookie, samesite="lax", path="/api")
+        dashboard.remember(request, response, session, row)
         return {"csrf": row.csrf}
 
     @app.post("/api/auth/logout")
     def logout(request: Request, response: Response, session: Session = Depends(database)):
         row = current_session(request, session, write=True)
-        session.delete(row)
+        if row.token_hash:
+            session.delete(row)
+        try:
+            _, current = current_user(request, session)
+            if current.user_id == row.user_id:
+                dashboard.forget(session, current)
+        except HTTPException:
+            pass
+        response.delete_cookie(dashboard.TRUST, path="/api")
         session.commit()
         audit.record("admin.logout", request, ok=True)
         response.delete_cookie(COOKIE, path="/api")
@@ -396,6 +410,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/account/logout")
     def account_logout(request: Request, response: Response, session: Session = Depends(database)):
         user, row = current_user(request, session, write=True)
+        dashboard.forget(session, row)
+        response.delete_cookie(dashboard.TRUST, path="/api")
+        response.delete_cookie(COOKIE, path="/api")
         session.delete(row)
         session.commit()
         audit.record("account.logout", request, ok=True, user=user.id, email=user.email)
@@ -415,7 +432,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             and (user.is_admin or agent_sso.execution_grant(session, settings, user))
         ):
             features["iris"] = settings.agent_url
-        return {"user": profile(user), "csrf": row.csrf, "features": features}
+        return {"user": profile(user), "csrf": row.csrf, "features": features,
+                "dashboard": user.dashboard or {}}
 
     # —— 意见反馈 ——
 
@@ -1144,6 +1162,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     @app.get("/scut", response_class=HTMLResponse)
     @app.get("/scut/", response_class=HTMLResponse)
+    @app.get("/dashboard", response_class=HTMLResponse)
+    @app.get("/dashboard/", response_class=HTMLResponse)
+    @app.get("/messages", response_class=HTMLResponse)
     @app.get("/account", response_class=HTMLResponse)
     @app.get("/account/auth", response_class=HTMLResponse)
     @app.get("/permission", response_class=HTMLResponse)

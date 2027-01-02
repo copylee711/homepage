@@ -43,6 +43,7 @@ const groups = computed<Group[]>(() => {
   ]
   if (account.value) {
     const workspace: Item[] = [
+      { label: 'Dashboard', href: '/dashboard', hint: '个人工作台', current: path.value === '/dashboard' },
       { label: 'Teams', href: '/teams', hint: '团队空间与文件', current: path.value === '/teams' },
       { label: 'Docs', href: '/docs', hint: '协作文档', current: path.value === '/docs' },
       { label: 'Messages', href: '/messages', hint: unreadHint.value || '好友与私信', current: path.value === '/messages', dot: unreadCount.value > 0 },

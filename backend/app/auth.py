@@ -1,7 +1,7 @@
 """后台登录：管理员就是带 is_admin 标记的站点用户。
 
-后台使用独立的会话 Cookie 与较短的有效期；即使已在前台登录，进入后台仍需再次验证
-密码（及两步验证）或 Passkey。公网访问受 admin_access 限制。
+后台完整会话要求密码（及两步验证）或 Passkey。受信任浏览器仅可在主站会话内
+访问白名单内容接口。公网访问受 admin_access 限制。
 """
 import hashlib
 import secrets
@@ -44,6 +44,9 @@ def current_session(request: Request, session: Session, write: bool = False) -> 
     admin_access(request)
     token = request.cookies.get(COOKIE, "")
     row = session.get(LoginSession, digest(token)) if token else None
+    if row is None or row.expires_at <= time.time():
+        from .dashboard import trusted_session
+        row = trusted_session(request, session)
     user = session.get(User, row.user_id) if row and row.user_id else None
     if row is None or row.expires_at <= time.time() or user is None or not user.is_admin \
             or user.disabled:
@@ -132,6 +135,8 @@ def revoke_admin(session: Session, email: str) -> User:
     user = session.exec(select(User).where(User.email == email.strip().lower())).first()
     if user is None or not user.is_admin:
         raise ValueError("该邮箱不是管理员")
+    from .dashboard import clear_admin
+    clear_admin(session, user.id)
     user.is_admin = False
     session.add(user)
     session.exec(delete(LoginSession).where(LoginSession.user_id == user.id))

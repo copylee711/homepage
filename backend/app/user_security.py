@@ -83,6 +83,8 @@ def reauthenticate(request, session, user: User, proof, factor: bool = True):
 
 
 def revoke_others(session, user: User, current: UserSession):
+    from .dashboard import clear_admin
+    clear_admin(session, user.id)
     session.exec(delete(UserSession).where(UserSession.user_id == user.id,
                                            UserSession.token_hash != current.token_hash))
     session.exec(delete(UserChallenge).where(UserChallenge.user_id == user.id))
@@ -139,6 +141,8 @@ def clear_factor(user: User):
 
 def reset(session, user: User):
     """管理员为丢失设备的用户清除两步验证与 Passkey，并退出其全部登录。"""
+    from .dashboard import clear_admin
+    clear_admin(session, user.id)
     clear_factor(user)
     session.add(user)
     for model in (UserPasskey, UserChallenge, UserSession):
@@ -240,6 +244,8 @@ def register_verify(request, session, body) -> dict:
     if count >= PASSKEY_LIMIT or session.get(UserPasskey, credential_id):
         session.commit()
         raise HTTPException(409, "这个 Passkey 已绑定，或已达到数量上限")
+    from .dashboard import clear_admin
+    clear_admin(session, user.id)
     session.add(UserPasskey(id=credential_id, user_id=user.id,
                             public_key=bytes_to_base64url(result.credential_public_key),
                             sign_count=result.sign_count, name=body.name, created_at=time.time()))

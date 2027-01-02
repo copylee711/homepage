@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FileIcon from '../FileIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { account, accountChecked, features, loadAccount } from '../../account'
 import { confirmDialog } from '../../composables/useConfirm'
@@ -11,7 +12,7 @@ import type { ChatMessage, Conversation, FriendsOverview } from '../../friends'
 import '../../styles/drive.css'
 import PreviewDialog from '../drive/PreviewDialog.vue'
 import DriveDialog from '../drive/DriveDialog.vue'
-import { kindIcons, kindOf } from '../drive/fileKinds'
+import { kindOf } from '../drive/fileKinds'
 import AddFriend from './AddFriend.vue'
 import DocInvitePicker from './DocInvitePicker.vue'
 import FilePicker from './FilePicker.vue'
@@ -356,7 +357,7 @@ watch(account, value => { if (!value) clearInterval(timer) })
               <div v-if="message.kind === 'text'" class="bubble" :title="clock(message.created_at)">{{ message.body }}</div>
 
               <div v-else-if="message.kind === 'file' && message.data" class="card file">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcons[kindOf(message.data.name)]" /></svg>
+                <FileIcon :kind="kindOf(message.data.name)" />
                 <div class="card-body">
                   <strong :title="message.data.name">{{ message.data.name }}</strong>
                   <small>{{ formatSize(message.data.size) }}{{ message.mine && message.data.path ? ` · ${message.data.path}` : '' }}</small>

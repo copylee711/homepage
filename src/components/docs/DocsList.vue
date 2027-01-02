@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FileIcon from '../FileIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { account, accountChecked, loadAccount } from '../../account'
 import { accountUrl } from '../../drive'
@@ -72,14 +73,14 @@ onMounted(load)
     <p v-if="error" class="d-note error" role="alert">{{ error }}</p>
     <p v-if="loading" class="d-muted empty">正在读取…</p>
     <div v-else-if="!items.length" class="empty-state">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5ZM14 3.5V8h4M10 12h5M10 15.5h5" /></svg>
+      <FileIcon kind="doc" />
       <p v-if="tab === 'owned'">{{ canCreate ? '还没有文档，新建一篇开始写作。' : '文档功能随云盘开通。别人分享给你的文档会出现在“与我共享”。' }}</p>
       <p v-else>还没有人与你共享文档。</p>
     </div>
     <ul v-else>
       <li v-for="doc in items" :key="doc.id">
         <a class="main" :href="docUrl(doc.id)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5ZM14 3.5V8h4M10 12h5M10 15.5h5" /></svg>
+          <FileIcon kind="doc" />
           <span class="text">
             <strong>{{ doc.title }}</strong>
             <small>
