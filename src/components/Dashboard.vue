@@ -347,7 +347,7 @@ watch(
   <div class="workspace">
     <header>
       <nav>
-        <a class="brand" href="/dashboard"><LogoMark />Copy Lee</a><span class="sep"></span><b>工作台</b>
+        <a class="brand" href="/dashboard"><LogoMark />Dashboard</a>
         <div
           class="search"
           @focusin="focused = true"
@@ -383,7 +383,7 @@ watch(
             <p v-if="!matches.length">没有匹配的应用或文件</p>
           </div>
         </div>
-        <a href="/#top" class="end">主站首页</a><ThemePicker /><a class="wide" href="/account?tab=settings">设置</a>
+        <a href="/#top" class="end">首页</a><ThemePicker /><a class="wide" href="/account?tab=settings">设置</a>
         <a href="/account" class="avatar" aria-label="我的账户"
           ><img v-if="user.avatar" :src="user.avatar" alt="" /><template v-else>{{
             user.name.slice(0, 1)
@@ -711,11 +711,6 @@ nav {
 strong {
   font-size: 20px;
   letter-spacing: -0.6px;
-}
-.sep {
-  height: 18px;
-  border-left: 1px solid var(--line);
-  margin: 0 4px;
 }
 button,
 input,
@@ -1299,8 +1294,5 @@ section {
   .count { font-size:11px; }
   .search { margin-left:0; }
   nav { justify-content:space-between; }
-}
-@media (max-width:365px) {
-  nav > b,.sep { display:none; }
 }
 </style>
