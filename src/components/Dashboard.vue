@@ -102,7 +102,7 @@ const tools = computed<Link[]>(() =>
         ...x,
         url:
           x.id === 'mail'
-            ? 'https://qiye.aliyun.com/'
+            ? 'https://mail.copylee.cn/'
             : x.id === 'permissions'
               ? '/permissions'
               : '/admin?tab=' + x.id,
@@ -372,7 +372,7 @@ watch(
               v-for="item in matches"
               :key="item.url"
               :href="item.url"
-              :target="item.url === 'https://qiye.aliyun.com/' ? '_blank' : undefined"
+              :target="item.url === 'https://mail.copylee.cn/' ? '_blank' : undefined"
               rel="noopener noreferrer"
               @click="clear"
             >
@@ -431,7 +431,9 @@ watch(
             <article v-if="manage">
               <div class="bar">
                 <h2>站点管理</h2>
-                <button class="blue end" @click="customize('tools')">定制概览</button>
+                <button class="edit-tools end" title="定制站长专栏" aria-label="定制站长专栏" @click="customize('tools')">
+                  <svg class="line" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path :d="paths[6]" /></svg>
+                </button>
               </div>
               <div class="apps">
                 <a
@@ -516,7 +518,9 @@ watch(
             <article class="admin" v-if="features.admin && !manage">
               <div class="bar">
                 <h2>站点管理</h2>
-                <button class="blue end" @click="customize('tools')">定制</button>
+                <button class="edit-tools end" title="定制站长专栏" aria-label="定制站长专栏" @click="customize('tools')">
+                  <svg class="line" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path :d="paths[6]" /></svg>
+                </button>
               </div>
               <div class="tools">
                 <a
@@ -611,9 +615,8 @@ watch(
   --blue: var(--accent);
   --tint: var(--accent-soft);
   --hover: color-mix(in srgb, var(--surface) 42%, var(--bg-tint));
-  background:
-    radial-gradient(ellipse 80% 380px at 76% 80px, var(--accent-soft), transparent),
-    linear-gradient(var(--bg-tint), var(--bg) 700px);
+  --canvas: color-mix(in srgb, var(--bg-tint) 52%, var(--bg));
+  background: var(--canvas);
   font-size: 14px;
   line-height: 1.55;
   min-height: 100vh;
@@ -679,11 +682,7 @@ main,
   margin: auto;
 }
 header {
-  background: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--surface) 80%, var(--bg-tint)),
-    color-mix(in srgb, var(--bg-tint) 60%, var(--surface))
-  );
+  background: var(--canvas);
   border-bottom: 1px solid var(--line);
   color: var(--text-2);
   position: sticky;
@@ -915,6 +914,13 @@ b {
 }
 .bar button {
   padding: 5px 7px;
+}
+.bar .edit-tools {
+  color: var(--sub);
+  padding: 7px;
+}
+.bar .edit-tools:hover {
+  background: var(--tint);
 }
 .bar button:hover,
 .bar .blue {

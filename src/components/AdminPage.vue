@@ -390,13 +390,17 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', preventLeave)
     <Transition name="toast"><p v-if="message && !error" class="feedback success" role="status">{{ message }}<button class="toast-close" aria-label="关闭提示" @click="message = ''">×</button></p></Transition>
     <main v-if="loading" class="login-panel"><p>正在加载后台…</p></main>
     <main v-else-if="!csrf" class="login-panel">
-      <p class="eyebrow">Your personal space</p><h1>欢迎回来。</h1><p class="subtle">{{ permissionsReturn ? '验证管理员身份后将返回权限控制台。' : '请验证站点管理员身份。受信任浏览器可在主站登录期间直接管理文章、笔记、收件箱和图床。' }}</p>
-      <label v-if="canTrust" class="trust-option"><input v-model="trust" type="checkbox"> 信任此浏览器，日常内容管理免验证（至主站会话结束，最长 30 天）</label>
+      <h1>管理员验证</h1>
+      <p class="subtle">{{ permissionsReturn ? '验证后将返回权限控制台。' : '使用管理员账户登录内容管理后台。' }}</p>
       <form @submit.prevent="login"><fieldset :disabled="busy"><label>邮箱<input v-model="email" type="email" autocomplete="username" required maxlength="254"></label>
         <label>密码<input v-model="password" type="password" autocomplete="current-password" required maxlength="200"></label>
+        <label v-if="canTrust" class="trust-option">
+          <input v-model="trust" type="checkbox">
+          <span>信任此浏览器<small>主站登录期间，日常内容管理免验证，最长 30 天。</small></span>
+        </label>
         <button class="primary" type="submit">{{ busy ? '正在登录…' : '登录后台' }}</button></fieldset></form>
       <button @click="keyLogin" :disabled="busy || !canPasskey" class="passkey-login">使用 Passkey 登录</button>
-      <p class="field-hint">可使用在账户页绑定的 Passkey；密码、两步验证与 Passkey 都在<a href="/account?tab=settings">账户设置</a>中管理。</p>
+      <p class="field-hint">可在<a href="/account?tab=settings">账户设置</a>中管理密码、两步验证和 Passkey。</p>
       <details class="login-hint"><summary>忘记密码或无法登录？</summary><p>忘记密码可在<a href="/account">账户页</a>用邮箱验证码找回。把站点账户设为管理员，或设备丢失需要清除两步验证时，SSH 登录服务器后执行：</p><pre>cd /opt/copylee-backend/current
 set -a; . /etc/copylee/backend.env; set +a
 runuser -u copylee -- .venv/bin/python -m app.cli set-admin --email you@example.com
@@ -578,13 +582,15 @@ runuser -u copylee -- .venv/bin/python -m app.cli reset-security --email you@exa
 </template>
 
 <style scoped>
-.login-panel .trust-option { display:flex; align-items:center; gap:8px; font-size:13px; margin:14px 0; }
-.login-panel .trust-option input { width:16px; height:16px; flex:none; }
+.login-panel .trust-option { flex-direction:row; align-items:flex-start; gap:9px; line-height:20px; cursor:pointer; }
+.login-panel .trust-option small { display:block; font-size:12px; font-weight:400; color:var(--muted); }
+.login-panel .trust-option input { margin:2px 0 0; cursor:pointer; accent-color:var(--accent); width:16px; height:16px; flex:none; }
 .admin-shell { --field-line:color-mix(in srgb,var(--line-strong) 55%,transparent); min-height:100vh; background:radial-gradient(1200px 500px at 85% -10%,var(--bg-tint),transparent 70%),var(--bg); }
 .passkey-login { margin-top:16px; width:100%; }
 .nav-badge { margin-left:auto; min-width:20px; padding:1px 6px; border-radius:999px; background:var(--accent); color:#fff; font:600 11px/18px var(--font-mono); text-align:center; }
 .permissions-link { color:var(--accent); }
 .images-title { font-size:24px; margin-top:8px; }
+.login-panel .field-hint { margin-top:12px; }
 .login-panel .field-hint a,.login-hint a { color:var(--accent); }
 .step-backdrop { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:20px; background:rgba(12,13,16,.45); backdrop-filter:blur(6px); }
 .step-dialog { width:min(420px,100%); padding:32px; border:1px solid var(--line); border-radius:16px; background:var(--bg); box-shadow:0 30px 60px -20px rgba(0,0,0,.35); }
@@ -708,8 +714,11 @@ input:read-only { color:var(--muted); }
 .toast-leave-active { transition:opacity .25s ease,transform .25s ease; }
 .toast-leave-to { opacity:0; transform:translate(-50%,-6px); }
 .error { color:#d15c5c; background:color-mix(in srgb,var(--surface) 90%,#d15c5c); border:1px solid rgba(209,92,92,.25); }.success { color:var(--accent); background:color-mix(in srgb,var(--surface) 90%,var(--accent)); border:1px solid color-mix(in srgb,var(--accent) 25%,transparent); }
-.login-panel { max-width:440px; margin:10vh auto; padding:40px 36px; border:1px solid var(--line); border-radius:20px; background:var(--surface); box-shadow:0 30px 60px -36px rgba(17,24,39,.25); }
-.login-panel h1 { font-size:40px; }.login-panel label { margin-top:24px; }.login-panel .primary { width:100%; margin-top:28px; padding:13px; }
+.login-panel { max-width:440px; margin:clamp(20px,5vh,56px) auto; padding:28px 32px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 6px 24px rgba(17,24,39,.05); }
+.login-panel h1 { margin:0; font-size:24px; line-height:1.35; letter-spacing:0; }
+.login-panel .subtle { margin:6px 0 2px; }
+.login-panel label { margin-top:16px; gap:6px; }
+.login-panel .primary { width:100%; margin-top:18px; padding:10px; }
 .login-hint { color:var(--faint); font-size:12px; margin-top:24px; }
 .writing-layout { display:grid; grid-template-columns:210px 1fr; gap:36px; }
 .article-sidebar { border-right:1px solid var(--line); padding-right:20px; }
@@ -731,5 +740,5 @@ input:read-only { color:var(--muted); }
 .editor-actions { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:28px 0 14px; }.editor-actions>a { font-size:13px; color:var(--accent); }
 .preview-panel { margin-top:28px; padding:28px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }.preview-panel h2 { margin-bottom:24px; }
 @media(max-width:1050px) { .writing-layout { grid-template-columns:1fr; }.article-sidebar { border-right:0; border-bottom:1px solid var(--line); max-height:220px; overflow:auto; }.admin-layout { grid-template-columns:180px 1fr; } }
-@media(max-width:700px) { .admin-top { padding:0 16px; }.admin-brand span { display:none; }.admin-layout { grid-template-columns:1fr; }.admin-nav { padding:16px 20px; border-right:0; display:flex; gap:6px; overflow:auto; }.admin-nav>.eyebrow,.nav-note { display:none; }.admin-nav { position:sticky; top:64px; z-index:15; height:auto; padding:10px 16px; background:var(--header-bg); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-bottom:1px solid var(--line); scrollbar-width:none; }.admin-nav::-webkit-scrollbar { display:none; }.admin-nav>button { border-radius:999px; }.admin-main h1 { font-size:26px; }.admin-nav>button { white-space:nowrap; margin:0; width:auto; padding:9px 12px; }.admin-nav>button.selected::before { display:none; }.edit-card,.sync-panel,.note-editor { padding:20px; }.login-panel { margin:6vh 16px; padding:32px 24px; }.admin-main { padding:20px 16px 48px; }.form-grid { grid-template-columns:1fr; }.section-head,.sync-panel { align-items:flex-start; flex-direction:column; }.social-row { grid-template-columns:1fr; }.note-list li { flex-direction:column; align-items:flex-start; }.card-head { flex-wrap:wrap; } }
+@media(max-width:700px) { .admin-top { padding:0 16px; }.admin-brand span { display:none; }.admin-layout { grid-template-columns:1fr; }.admin-nav { padding:16px 20px; border-right:0; display:flex; gap:6px; overflow:auto; }.admin-nav>.eyebrow,.nav-note { display:none; }.admin-nav { position:sticky; top:64px; z-index:15; height:auto; padding:10px 16px; background:var(--header-bg); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); border-bottom:1px solid var(--line); scrollbar-width:none; }.admin-nav::-webkit-scrollbar { display:none; }.admin-nav>button { border-radius:999px; }.admin-main h1 { font-size:26px; }.admin-nav>button { white-space:nowrap; margin:0; width:auto; padding:9px 12px; }.admin-nav>button.selected::before { display:none; }.edit-card,.sync-panel,.note-editor { padding:20px; }.login-panel { width:calc(100% - 32px); margin:20px auto; padding:24px 20px; }.admin-main { padding:20px 16px 48px; }.form-grid { grid-template-columns:1fr; }.section-head,.sync-panel { align-items:flex-start; flex-direction:column; }.social-row { grid-template-columns:1fr; }.note-list li { flex-direction:column; align-items:flex-start; }.card-head { flex-wrap:wrap; } }
 </style>

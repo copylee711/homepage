@@ -23,6 +23,13 @@
         }
     }
 }
+
+# Webmail only. Keep MX and mail clients on Alibaba Mail.
+mail.copylee.cn {
+    header Referrer-Policy no-referrer
+    redir https://qiye.aliyun.com/ 302
+}
+
 www.copylee.cn {
     import access_log copylee
     # 由 ESA 提供边缘证书；源站证书仅用于 ESA 回源加密，ESA 的 ACME 校验无法回源。
